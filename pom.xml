@@ -11,7 +11,7 @@
 
     <groupId>gt.edu.cunoc</groupId>
     <artifactId>course-enrollment-api</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
     <name>course-enrollment-api</name>
     <description>Inscripción de estudiantes y asignación de cursos</description>
 

@@ -1,5 +1,7 @@
 package gt.edu.cunoc.enrollment;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -136,6 +138,49 @@ class EnrollmentApiIT {
     }
 
     @Test
+    void listsTheStudentsAssignedInTheDateRange() throws Exception {
+        int student = idOf(registerStudent("API-10"));
+        registerCourse("API-10", 5);
+        assign(student, "API-10");
+        LocalDate today = LocalDate.now(ZoneId.of("America/Guatemala"));
+
+        // Un día de margen por si la medianoche cae a mitad de la prueba
+        studentsOf("API-10", today.minusDays(1), today.plusDays(1)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(student))
+                .andExpect(jsonPath("$[0].carnet").value("API-10"))
+                .andExpect(jsonPath("$[0].name").value("Ana López"))
+                .andExpect(jsonPath("$[0].assignedAt").isNotEmpty());
+        studentsOf("API-10", today.minusDays(9), today.minusDays(8)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void requiresBothDatesOfTheRange() throws Exception {
+        expectInvalidFields(mvc.perform(get("/api/courses/API-1/students")), "from", "to");
+    }
+
+    @Test
+    void rejectsDatesWithAnotherFormat() throws Exception {
+        expectInvalidFields(mvc.perform(get("/api/courses/API-1/students?from=01/12/2026&to=2026-12-31")), "from")
+                .andExpect(jsonPath("$.errors[0].message").value("El valor no tiene el formato esperado"));
+    }
+
+    @Test
+    void rejectsInvertedDateRange() throws Exception {
+        LocalDate day = LocalDate.of(2026, 12, 1);
+
+        expectProblem(studentsOf("API-1", day, day.minusDays(1)), 400, "invalid-input");
+    }
+
+    @Test
+    void reportsMissingCourseWhenListingItsStudents() throws Exception {
+        LocalDate day = LocalDate.of(2026, 12, 1);
+
+        expectProblem(studentsOf("NO-EXISTE", day, day), 404, "not-found");
+    }
+
+    @Test
     void reportsMissingStudentAndMissingCourse() throws Exception {
         int student = idOf(registerStudent("API-6"));
 
@@ -167,6 +212,11 @@ class EnrollmentApiIT {
                 {"courseCode": "%s"}""".formatted(code));
     }
 
+    private ResultActions studentsOf(String code, LocalDate from, LocalDate to) throws Exception {
+        return mvc.perform(get("/api/courses/{code}/students", code)
+                .param("from", from.toString()).param("to", to.toString()));
+    }
+
     private ResultActions postJson(String path, String body) throws Exception {
         return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
     }
@@ -175,8 +225,8 @@ class EnrollmentApiIT {
         return read(response.andReturn().getResponse().getContentAsString(), "$.id");
     }
 
-    private static void expectInvalidFields(ResultActions response, String... fields) throws Exception {
-        expectProblem(response, 400, "invalid-input")
+    private static ResultActions expectInvalidFields(ResultActions response, String... fields) throws Exception {
+        return expectProblem(response, 400, "invalid-input")
                 .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder(fields)));
     }
 

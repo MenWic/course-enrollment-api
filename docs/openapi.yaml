@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: Inscripción y asignación de cursos
-  version: 1.0.0
+  version: 2.0.0
   description: |
-    API de una unidad académica ficticia: registra estudiantes y cursos, y asigna cursos a los estudiantes.
+    API de una unidad académica ficticia: registra estudiantes y cursos, asigna cursos a los estudiantes y consulta
+    quiénes se asignaron en un rango de fechas.
 
     Este archivo es la fuente de verdad del contrato. Todos los errores usan Problem Details (RFC 9457) con el
     tipo de medio `application/problem+json`:
@@ -225,6 +226,88 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/courses/{code}/students:
+    get:
+      tags: [Asignaciones]
+      operationId: listCourseStudents
+      summary: Consultar los estudiantes asignados a un curso
+      description: |
+        Filtra por la fecha de asignación y ordena de la más antigua a la más reciente. `from` y `to` son días de
+        Guatemala (UTC-6) y ambos se incluyen completos. Sin asignaciones en el rango devuelve una lista vacía.
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Código del curso
+          schema:
+            type: string
+          example: SA-1
+        - name: from
+          in: query
+          required: true
+          description: Primer día del rango
+          schema:
+            type: string
+            format: date
+          example: '2026-12-01'
+        - name: to
+          in: query
+          required: true
+          description: Último día del rango; no puede ser anterior a `from`
+          schema:
+            type: string
+            format: date
+          example: '2026-12-31'
+      responses:
+        '200':
+          description: Estudiantes asignados en el rango
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseStudent'
+        '400':
+          description: Falta una fecha, tiene otro formato o el rango está invertido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+              examples:
+                fields:
+                  summary: Fecha ausente o con otro formato
+                  value:
+                    type: https://course-enrollment.example/problems/invalid-input
+                    title: Entrada inválida
+                    status: 400
+                    detail: La petición tiene campos inválidos
+                    instance: /api/courses/SA-1/students
+                    errors:
+                      - field: from
+                        message: La fecha inicial es obligatoria
+                range:
+                  summary: Rango invertido
+                  value:
+                    type: https://course-enrollment.example/problems/invalid-input
+                    title: Entrada inválida
+                    status: 400
+                    detail: La fecha inicial no puede ser posterior a la final
+                    instance: /api/courses/SA-1/students
+        '404':
+          description: El curso no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://course-enrollment.example/problems/not-found
+                title: Recurso no encontrado
+                status: 404
+                detail: No existe un curso con código SA-9
+                instance: /api/courses/SA-9/students
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   responses:
     InvalidInput:
@@ -394,6 +477,22 @@ components:
       format: date-time
       description: Fecha y hora de la asignación, en UTC
       examples: ['2026-12-01T15:30:00.123456Z']
+    CourseStudent:
+      type: object
+      required: [id, carnet, name, assignedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          examples: [1]
+        carnet:
+          type: string
+          examples: ['201930643']
+        name:
+          type: string
+          examples: [Ana López]
+        assignedAt:
+          $ref: '#/components/schemas/AssignedAt'
     StudentCourse:
       type: object
       required: [code, name, capacity]

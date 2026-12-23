@@ -21,7 +21,8 @@ class ArchitectureTest {
     static final ArchRule coreIgnoresHttpAndPersistence = noClasses()
             .that().resideInAnyPackage("..enrollment.core..", "..usecases.*.core..")
             .should().dependOnClassesThat().resideInAnyPackage("org.springframework.http..",
-                    "org.springframework.web..", "org.springframework.data..", "jakarta..",
+                    "org.springframework.web..", "org.springframework.data..",
+                    "org.springframework.jdbc..", "jakarta..",
                     "..usecases.*.http..", "..infrastructure..");
 
     @ArchTest
