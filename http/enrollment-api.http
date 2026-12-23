@@ -1,0 +1,67 @@
+@baseUrl = http://localhost:8080
+
+### 1. Registrar estudiante -> 201
+POST {{baseUrl}}/api/students
+Content-Type: application/json
+
+{"carnet": "201930643", "name": "Ana López", "email": "ana@cunoc.edu.gt"}
+
+### 2. Mismo carné -> 409
+POST {{baseUrl}}/api/students
+Content-Type: application/json
+
+{"carnet": "201930643", "name": "Otra persona", "email": "otra@cunoc.edu.gt"}
+
+### 3. Campos inválidos -> 400 con la lista errors
+POST {{baseUrl}}/api/students
+Content-Type: application/json
+
+{"carnet": "", "email": "no-es-correo"}
+
+### 4. Segundo estudiante -> 201
+POST {{baseUrl}}/api/students
+Content-Type: application/json
+
+{"carnet": "201930644", "name": "Luis Pérez", "email": "luis@cunoc.edu.gt"}
+
+### 5. Registrar curso con un solo lugar -> 201
+POST {{baseUrl}}/api/courses
+Content-Type: application/json
+
+{"code": "SA-1", "name": "Software Avanzado", "capacity": 1}
+
+### 6. Cupo en cero -> 400
+POST {{baseUrl}}/api/courses
+Content-Type: application/json
+
+{"code": "SA-2", "name": "Otro curso", "capacity": 0}
+
+### 7. Asignar curso -> 201
+POST {{baseUrl}}/api/students/1/courses
+Content-Type: application/json
+
+{"courseCode": "SA-1"}
+
+### 8. Curso repetido -> 409
+POST {{baseUrl}}/api/students/1/courses
+Content-Type: application/json
+
+{"courseCode": "SA-1"}
+
+### 9. Sin cupo -> 422
+POST {{baseUrl}}/api/students/2/courses
+Content-Type: application/json
+
+{"courseCode": "SA-1"}
+
+### 10. Curso inexistente -> 404
+POST {{baseUrl}}/api/students/1/courses
+Content-Type: application/json
+
+{"courseCode": "NO-EXISTE"}
+
+### 11. Cursos del estudiante -> 200
+GET {{baseUrl}}/api/students/1/courses
+
+### 12. Estudiante inexistente -> 404
+GET {{baseUrl}}/api/students/99/courses
