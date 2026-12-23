@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -20,7 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Contrato HTTP completo: cada prueba usa sus propios carnés y códigos para no depender del orden
 @SpringBootTest
 @AutoConfigureMockMvc
-class EnrollmentApiTest {
+@Import(PostgresTestConfiguration.class)
+class EnrollmentApiIT {
     @Autowired
     private MockMvc mvc;
 

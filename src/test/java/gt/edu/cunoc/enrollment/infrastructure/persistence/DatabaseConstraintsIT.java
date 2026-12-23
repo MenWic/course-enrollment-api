@@ -1,5 +1,6 @@
 package gt.edu.cunoc.enrollment.infrastructure.persistence;
 
+import gt.edu.cunoc.enrollment.PostgresTestConfiguration;
 import gt.edu.cunoc.enrollment.core.exception.CarnetAlreadyRegisteredException;
 import gt.edu.cunoc.enrollment.core.exception.CourseAlreadyAssignedException;
 import gt.edu.cunoc.enrollment.core.exception.CourseCodeAlreadyRegisteredException;
@@ -12,12 +13,14 @@ import gt.edu.cunoc.enrollment.domain.Student;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Guardar directo en el puerto reproduce la carrera: dos peticiones que pasaron la consulta previa
 @SpringBootTest
-class UniqueConstraintsTest {
+@Import(PostgresTestConfiguration.class)
+class DatabaseConstraintsIT {
     @Autowired
     private IStudentRepository students;
     @Autowired

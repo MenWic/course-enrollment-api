@@ -7,11 +7,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "students", uniqueConstraints = @UniqueConstraint(
-        name = StudentJpaEntity.UNIQUE_CONSTRAINT, columnNames = "carnet"))
+@Table(name = "students")
 class StudentJpaEntity {
     static final String UNIQUE_CONSTRAINT = "uk_students_carnet";
 
