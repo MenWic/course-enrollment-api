@@ -35,11 +35,6 @@ class CourseAssignmentPersistenceAdapter implements ICourseAssignmentRepository 
     }
 
     @Override
-    public long countByCourseId(Long courseId) {
-        return jpa.countByCourseId(courseId);
-    }
-
-    @Override
     public List<Course> findCoursesByStudentId(Long studentId) {
         return jpa.findCoursesByStudentId(studentId).stream().map(CourseJpaEntity::toDomain).toList();
     }

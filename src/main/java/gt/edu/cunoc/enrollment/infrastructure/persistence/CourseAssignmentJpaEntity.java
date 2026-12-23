@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 
 @Entity
 @Table(name = "course_assignments")
@@ -23,6 +24,9 @@ class CourseAssignmentJpaEntity {
     @Column(name = "course_id", nullable = false)
     private Long courseId;
 
+    @Column(name = "assigned_at", nullable = false)
+    private Instant assignedAt;
+
     protected CourseAssignmentJpaEntity() { }
 
     static CourseAssignmentJpaEntity from(CourseAssignment assignment) {
@@ -30,10 +34,11 @@ class CourseAssignmentJpaEntity {
         entity.id = assignment.id();
         entity.studentId = assignment.studentId();
         entity.courseId = assignment.courseId();
+        entity.assignedAt = assignment.assignedAt();
         return entity;
     }
 
     CourseAssignment toDomain() {
-        return new CourseAssignment(id, studentId, courseId);
+        return new CourseAssignment(id, studentId, courseId, assignedAt);
     }
 }

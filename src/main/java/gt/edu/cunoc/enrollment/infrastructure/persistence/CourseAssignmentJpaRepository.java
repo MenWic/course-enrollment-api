@@ -8,8 +8,6 @@ interface CourseAssignmentJpaRepository extends JpaRepository<CourseAssignmentJp
 
     boolean existsByStudentIdAndCourseId(Long studentId, Long courseId);
 
-    long countByCourseId(Long courseId);
-
     @Query("""
             SELECT course FROM CourseJpaEntity course
             JOIN CourseAssignmentJpaEntity assignment ON assignment.courseId = course.id

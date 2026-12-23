@@ -115,7 +115,9 @@ paths:
       tags: [Asignaciones]
       operationId: assignCourse
       summary: Asignar curso
-      description: El estudiante y el curso deben existir, el curso no debe estar repetido y debe haber cupo.
+      description: |
+        El estudiante y el curso deben existir, el curso no debe estar repetido y debe haber cupo.
+        Ocupa un lugar del curso y registra la fecha en una sola transacción; si algo falla no cambia nada.
       requestBody:
         required: true
         content:
@@ -369,7 +371,7 @@ components:
           examples: [SA-1]
     CourseAssignment:
       type: object
-      required: [id, studentId, courseCode, courseName]
+      required: [id, studentId, courseCode, courseName, assignedAt]
       properties:
         id:
           type: integer
@@ -385,6 +387,13 @@ components:
         courseName:
           type: string
           examples: [Software Avanzado]
+        assignedAt:
+          $ref: '#/components/schemas/AssignedAt'
+    AssignedAt:
+      type: string
+      format: date-time
+      description: Fecha y hora de la asignación, en UTC
+      examples: ['2026-12-01T15:30:00.123456Z']
     StudentCourse:
       type: object
       required: [code, name, capacity]

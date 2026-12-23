@@ -96,7 +96,8 @@ class EnrollmentApiIT {
 
         assign(student, "API-3").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.studentId").value(student))
-                .andExpect(jsonPath("$.courseCode").value("API-3"));
+                .andExpect(jsonPath("$.courseCode").value("API-3"))
+                .andExpect(jsonPath("$.assignedAt").isNotEmpty());
 
         mvc.perform(get("/api/students/{id}/courses", student)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))

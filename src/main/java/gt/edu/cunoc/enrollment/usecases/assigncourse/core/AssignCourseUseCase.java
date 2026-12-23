@@ -31,13 +31,12 @@ public class AssignCourseUseCase {
             throw new StudentNotFoundException(command.studentId());
         }
         String code = command.courseCode().strip();
-        Course course = courses.findByCode(code).orElseThrow(() -> new CourseNotFoundException(code));
+        Course course = courses.findByCodeForUpdate(code).orElseThrow(() -> new CourseNotFoundException(code));
         if (assignments.exists(command.studentId(), course.id())) {
             throw new CourseAlreadyAssignedException();
         }
-        course.ensureSeatAvailable(assignments.countByCourseId(course.id()));
-
-        CourseAssignment saved = assignments.save(CourseAssignment.of(command.studentId(), course.id()));
-        return new AssignCourseResult(saved.id(), saved.studentId(), course.code(), course.name());
+        courses.save(course.takeSeat());
+        CourseAssignment saved = assignments.save(CourseAssignment.assignNow(command.studentId(), course.id()));
+        return new AssignCourseResult(saved.id(), saved.studentId(), course.code(), course.name(), saved.assignedAt());
     }
 }

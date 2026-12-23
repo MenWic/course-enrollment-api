@@ -9,5 +9,6 @@ public interface ICourseRepository {
 
     boolean existsByCode(String code);
 
-    Optional<Course> findByCode(String code);
+    // Reserva el curso hasta que termine la transacción: nadie más toma un lugar mientras tanto
+    Optional<Course> findByCodeForUpdate(String code);
 }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -48,9 +49,18 @@ class DatabaseConstraintsIT {
     void translatesRepeatedAssignment() {
         Student student = students.save(Student.register("UC-2", "Ana", "ana@cunoc.edu.gt"));
         Course course = courses.save(Course.register("UC-2", "Software Avanzado", 5));
-        assignments.save(CourseAssignment.of(student.id(), course.id()));
+        assignments.save(CourseAssignment.assignNow(student.id(), course.id()));
 
-        assertThatThrownBy(() -> assignments.save(CourseAssignment.of(student.id(), course.id())))
+        assertThatThrownBy(() -> assignments.save(CourseAssignment.assignNow(student.id(), course.id())))
                 .isInstanceOf(CourseAlreadyAssignedException.class);
+    }
+
+    @Test
+    void rejectsNegativeAvailableSeats() {
+        Course overbooked = new Course(null, "UC-3", "Software Avanzado", 1, -1);
+
+        assertThatThrownBy(() -> courses.save(overbooked))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_courses_available_seats");
     }
 }
