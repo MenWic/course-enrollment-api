@@ -1,0 +1,48 @@
+# Reglas de desarrollo
+
+API de inscripción de cursos: Java 25, Spring Boot 4.2, JPA. Paquete raíz `gt.edu.cunoc.enrollment`.
+Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, sin agregar lo que no piden.
+
+## Estructura
+1. Un slice por caso de uso: `usecases/<caso>/http` (`<Caso>Endpoint` con Request, Response y WebMapper privados)
+   y `usecases/<caso>/core` (Command o Query, UseCase, Result). `<caso>` es el nombre de sus clases en minúsculas.
+   Un slice no usa otro slice.
+2. Dependencias hacia adentro: `http` → `core` → `domain`; `infrastructure` → `core` y `domain`. El dominio es Java
+   puro. El núcleo no conoce HTTP, JPA ni proveedores. Lo comprueba `ArchitectureTest`.
+3. Interfaces con prefijo `I`, solo en `core/port/out`. El Endpoint usa la clase del UseCase.
+4. El UseCase es `@Service`, con un único método público `execute`, `@Transactional` si escribe.
+5. La entidad JPA no sale de `infrastructure/persistence`. Entre entidades se referencia por id.
+
+## Reglas y errores
+6. Forma en el Request con Bean Validation; reglas en el UseCase o el dominio; unicidad también en la base, con una
+   restricción con nombre que el adaptador traduce.
+7. Las excepciones heredan de `shared/errors` y no conocen HTTP: `InvalidInput` 400, `NotFound` 404, `Conflict` 409
+   (duplicados), `BusinessRule` 422 (sin cupo). Solo `GlobalExceptionHandler` elige el código.
+8. `docs/openapi.yaml` es la fuente de verdad y cambia en el mismo PR que el código.
+9. Credenciales solo en variables de entorno o `.env`.
+
+## Estilo
+10. Código en inglés (`carnet` se conserva por ser el término del negocio); mensajes y comentarios en español.
+11. Guard clauses, métodos cortos, constructores explícitos, records para datos y visibilidad mínima.
+12. Comentarios cortos sin punto final: el papel de la clase o el porqué, nunca lo que el código ya dice.
+13. Prohibido `Impl`, `Manager`, `Helper`, `Utils`, `Service` y `Dto` en nombres. Nada "por si acaso".
+
+## Pruebas
+14. Reglas del UseCase y del dominio sin Spring y con fakes; contrato HTTP con MockMvc. Cada prueba verifica un
+    resultado, con un nombre en inglés que describe el comportamiento.
+
+## Revisión por roles
+Se recorre al terminar cada caso de uso y de nuevo en el PR. Un hallazgo que rompe un requisito o una regla de
+estructura bloquea el merge.
+
+| Rol | Pregunta | Señales de alarma |
+|---|---|---|
+| Requisitos | ¿Cumple cada requisito, ni más ni menos? | Regla sin prueba, funcionalidad que nadie pidió |
+| Arquitectura | ¿Las dependencias van hacia adentro y cada pieza se justifica? | Regla en el Endpoint, puerto sin uso, slice que llama a otro |
+| Calidad | ¿Se lee de arriba abajo sin explicación? | Duplicación, nombre ambiguo, abstracción sin segundo uso |
+| Contrato y errores | ¿El OpenAPI dice lo que la API responde? | Código sin documentar, error con otro formato, detalle interno expuesto |
+| Pruebas | ¿Fallarían si la regla se rompe? | Prueba que solo ejecuta código, dependencia del orden |
+
+## Git
+Los cambios entran a `main` por PR y cada versión se marca con un tag `vX.Y.Z`. Mensajes convencionales
+(`feat: ...`, `docs: ...`).
