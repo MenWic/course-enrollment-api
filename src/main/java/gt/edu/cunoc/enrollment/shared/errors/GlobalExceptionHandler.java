@@ -1,0 +1,118 @@
+package gt.edu.cunoc.enrollment.shared.errors;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+// Único traductor de errores: excepción a código HTTP y Problem Details (RFC 9457)
+@RestControllerAdvice
+class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final String TYPE_BASE = "https://course-enrollment.example/problems/";
+
+    private record Violation(String field, String message) {
+    }
+
+    @ExceptionHandler
+    ProblemDetail invalidInput(InvalidInputException ex, HttpServletRequest request) {
+        return problem(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler
+    ProblemDetail notFound(NotFoundException ex, HttpServletRequest request) {
+        return problem(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler
+    ProblemDetail conflict(ConflictException ex, HttpServletRequest request) {
+        return problem(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler
+    ProblemDetail businessRule(BusinessRuleException ex, HttpServletRequest request) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage(), request);
+    }
+
+    // La traza queda en el log; el cliente no recibe detalles internos
+    @ExceptionHandler
+    ProblemDetail unexpected(Exception ex, HttpServletRequest request) {
+        log.error("Fallo inesperado en {}", request.getRequestURI(), ex);
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo procesar la solicitud", request);
+    }
+
+    // Errores propios de Spring MVC (validación, JSON ilegible, ruta o método inexistente): mismo formato
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        HttpServletRequest servletRequest = ((ServletWebRequest) request).getRequest();
+        if (status.is5xxServerError()) {
+            return ResponseEntity.status(status).body(unexpected(ex, servletRequest));
+        }
+
+        ProblemDetail problem = problem(HttpStatus.valueOf(status.value()), detailFor(status), servletRequest);
+        if (ex instanceof MethodArgumentNotValidException invalid) {
+            problem.setDetail("La petición tiene campos inválidos");
+            problem.setProperty("errors", violationsOf(invalid));
+        }
+        return super.handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    private static List<Violation> violationsOf(MethodArgumentNotValidException ex) {
+        return ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> new Violation(error.getField(), error.getDefaultMessage()))
+                .toList();
+    }
+
+    private static String detailFor(HttpStatusCode status) {
+        return switch (status.value()) {
+            case 400 -> "La petición no es un JSON válido o tiene un valor con formato incorrecto";
+            case 404 -> "La ruta solicitada no existe";
+            case 405 -> "La ruta no admite este método HTTP";
+            case 415 -> "El cuerpo debe enviarse como application/json";
+            default -> "La petición no se puede atender";
+        };
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String detail, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setType(URI.create(TYPE_BASE + typeFor(status)));
+        problem.setTitle(titleFor(status));
+        problem.setInstance(URI.create(request.getRequestURI()));
+        return problem;
+    }
+
+    private static String typeFor(HttpStatus status) {
+        return switch (status) {
+            case BAD_REQUEST -> "invalid-input";
+            case NOT_FOUND -> "not-found";
+            case CONFLICT -> "conflict";
+            case UNPROCESSABLE_CONTENT -> "business-rule";
+            case INTERNAL_SERVER_ERROR -> "internal-error";
+            default -> "request-not-supported";
+        };
+    }
+
+    private static String titleFor(HttpStatus status) {
+        return switch (status) {
+            case BAD_REQUEST -> "Entrada inválida";
+            case NOT_FOUND -> "Recurso no encontrado";
+            case CONFLICT -> "Conflicto con el estado actual";
+            case UNPROCESSABLE_CONTENT -> "Regla de negocio incumplida";
+            case INTERNAL_SERVER_ERROR -> "Error interno";
+            default -> "Petición no admitida";
+        };
+    }
+}
