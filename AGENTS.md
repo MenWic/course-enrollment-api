@@ -6,7 +6,8 @@ Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, s
 ## Estructura
 1. Un slice por caso de uso: `usecases/<caso>/http` (`<Caso>Endpoint` con Request, Response y WebMapper privados)
    y `usecases/<caso>/core` (Command o Query, UseCase, Result). `<caso>` es el nombre de sus clases en minúsculas.
-   Un slice no usa otro slice.
+   Una consulta simple puede
+   mapear desde su Response, sin WebMapper. Un slice no usa otro slice.
 2. Dependencias hacia adentro: `http` → `core` → `domain`; `infrastructure` → `core` y `domain`. El dominio es Java
    puro. El núcleo no conoce HTTP, JPA ni proveedores. Lo comprueba `ArchitectureTest`.
 3. Interfaces con prefijo `I`, solo en `core/port/out`. El Endpoint usa la clase del UseCase.

@@ -1,0 +1,436 @@
+openapi: 3.1.0
+info:
+  title: Inscripción y asignación de cursos
+  version: 1.0.0
+  description: |
+    API de una unidad académica ficticia: registra estudiantes y cursos, y asigna cursos a los estudiantes.
+
+    Este archivo es la fuente de verdad del contrato. Todos los errores usan Problem Details (RFC 9457) con el
+    tipo de medio `application/problem+json`:
+
+    | HTTP | Cuándo |
+    |---|---|
+    | 400 | La entrada no tiene la forma esperada; `errors` indica los campos inválidos |
+    | 404 | El estudiante o el curso no existe |
+    | 409 | Choca con lo ya registrado: carné, código o curso repetido |
+    | 422 | La petición es válida, pero el curso no tiene cupo |
+    | 415 | El cuerpo no es `application/json` |
+    | 500 | Error interno, sin detalles técnicos |
+servers:
+  - url: /
+    description: Mismo servidor que entrega este contrato
+tags:
+  - name: Estudiantes
+  - name: Cursos
+  - name: Asignaciones
+
+paths:
+  /api/students:
+    post:
+      tags: [Estudiantes]
+      operationId: registerStudent
+      summary: Registrar estudiante
+      description: El carné es único.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterStudentRequest'
+      responses:
+        '201':
+          description: Estudiante registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '409':
+          description: Ya existe un estudiante con ese carné
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://course-enrollment.example/problems/conflict
+                title: Conflicto con el estado actual
+                status: 409
+                detail: Ya existe un estudiante con carné 201930643
+                instance: /api/students
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/courses:
+    post:
+      tags: [Cursos]
+      operationId: registerCourse
+      summary: Registrar curso
+      description: El código es único. El cupo es mayor que cero.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterCourseRequest'
+      responses:
+        '201':
+          description: Curso registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '409':
+          description: Ya existe un curso con ese código
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://course-enrollment.example/problems/conflict
+                title: Conflicto con el estado actual
+                status: 409
+                detail: Ya existe un curso con código SA-1
+                instance: /api/courses
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/students/{id}/courses:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id del estudiante, devuelto al registrarlo
+        schema:
+          type: integer
+          format: int64
+        example: 1
+    post:
+      tags: [Asignaciones]
+      operationId: assignCourse
+      summary: Asignar curso
+      description: El estudiante y el curso deben existir, el curso no debe estar repetido y debe haber cupo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignCourseRequest'
+      responses:
+        '201':
+          description: Curso asignado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseAssignment'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '404':
+          description: El estudiante o el curso no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                student:
+                  summary: Estudiante inexistente
+                  value:
+                    type: https://course-enrollment.example/problems/not-found
+                    title: Recurso no encontrado
+                    status: 404
+                    detail: No existe un estudiante con id 99
+                    instance: /api/students/99/courses
+                course:
+                  summary: Curso inexistente
+                  value:
+                    type: https://course-enrollment.example/problems/not-found
+                    title: Recurso no encontrado
+                    status: 404
+                    detail: No existe un curso con código SA-9
+                    instance: /api/students/1/courses
+        '409':
+          description: El estudiante ya tiene asignado el curso
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://course-enrollment.example/problems/conflict
+                title: Conflicto con el estado actual
+                status: 409
+                detail: El estudiante ya tiene asignado este curso
+                instance: /api/students/1/courses
+        '422':
+          description: El curso no tiene cupo disponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://course-enrollment.example/problems/business-rule
+                title: Regla de negocio incumplida
+                status: 422
+                detail: El curso SA-1 no tiene cupo disponible
+                instance: /api/students/1/courses
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags: [Asignaciones]
+      operationId: listStudentCourses
+      summary: Consultar los cursos del estudiante
+      description: Ordenados por código. Un estudiante sin cursos devuelve una lista vacía.
+      responses:
+        '200':
+          description: Cursos asignados al estudiante
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentCourse'
+        '400':
+          description: El id no es un número
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://course-enrollment.example/problems/invalid-input
+                title: Entrada inválida
+                status: 400
+                detail: La petición no es un JSON válido o tiene un valor con formato incorrecto
+                instance: /api/students/abc/courses
+        '404':
+          description: El estudiante no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://course-enrollment.example/problems/not-found
+                title: Recurso no encontrado
+                status: 404
+                detail: No existe un estudiante con id 99
+                instance: /api/students/99/courses
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  responses:
+    InvalidInput:
+      description: Entrada inválida
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+          examples:
+            fields:
+              summary: Campos inválidos
+              value:
+                type: https://course-enrollment.example/problems/invalid-input
+                title: Entrada inválida
+                status: 400
+                detail: La petición tiene campos inválidos
+                instance: /api/students
+                errors:
+                  - field: carnet
+                    message: El carné es obligatorio
+            unreadable:
+              summary: JSON ilegible o valor con formato incorrecto
+              value:
+                type: https://course-enrollment.example/problems/invalid-input
+                title: Entrada inválida
+                status: 400
+                detail: La petición no es un JSON válido o tiene un valor con formato incorrecto
+                instance: /api/students
+    UnsupportedMediaType:
+      description: El cuerpo no es JSON
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://course-enrollment.example/problems/request-not-supported
+            title: Petición no admitida
+            status: 415
+            detail: El cuerpo debe enviarse como application/json
+            instance: /api/students
+    InternalError:
+      description: Error interno
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://course-enrollment.example/problems/internal-error
+            title: Error interno
+            status: 500
+            detail: No se pudo procesar la solicitud
+            instance: /api/students
+
+  schemas:
+    RegisterStudentRequest:
+      type: object
+      required: [carnet, name, email]
+      properties:
+        carnet:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          maxLength: 20
+          examples: ['201930643']
+        name:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          maxLength: 120
+          examples: [Ana López]
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          examples: [ana@cunoc.edu.gt]
+    Student:
+      type: object
+      required: [id, carnet, name, email]
+      properties:
+        id:
+          type: integer
+          format: int64
+          examples: [1]
+        carnet:
+          type: string
+          examples: ['201930643']
+        name:
+          type: string
+          examples: [Ana López]
+        email:
+          type: string
+          format: email
+          examples: [ana@cunoc.edu.gt]
+    RegisterCourseRequest:
+      type: object
+      required: [code, name, capacity]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          maxLength: 20
+          examples: [SA-1]
+        name:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          maxLength: 120
+          examples: [Software Avanzado]
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Cantidad máxima de estudiantes
+          examples: [30]
+    Course:
+      type: object
+      required: [id, code, name, capacity]
+      properties:
+        id:
+          type: integer
+          format: int64
+          examples: [1]
+        code:
+          type: string
+          examples: [SA-1]
+        name:
+          type: string
+          examples: [Software Avanzado]
+        capacity:
+          type: integer
+          format: int32
+          examples: [30]
+    AssignCourseRequest:
+      type: object
+      required: [courseCode]
+      properties:
+        courseCode:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          maxLength: 20
+          description: Código del curso
+          examples: [SA-1]
+    CourseAssignment:
+      type: object
+      required: [id, studentId, courseCode, courseName]
+      properties:
+        id:
+          type: integer
+          format: int64
+          examples: [1]
+        studentId:
+          type: integer
+          format: int64
+          examples: [1]
+        courseCode:
+          type: string
+          examples: [SA-1]
+        courseName:
+          type: string
+          examples: [Software Avanzado]
+    StudentCourse:
+      type: object
+      required: [code, name, capacity]
+      properties:
+        code:
+          type: string
+          examples: [SA-1]
+        name:
+          type: string
+          examples: [Software Avanzado]
+        capacity:
+          type: integer
+          format: int32
+          examples: [30]
+    Problem:
+      type: object
+      description: Formato único de error (RFC 9457)
+      required: [type, title, status, detail, instance]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Identifica la clase de error
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+          description: Explicación para quien usa la API
+        instance:
+          type: string
+          description: Ruta que produjo el error
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: array
+              description: Solo cuando hay campos inválidos
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
