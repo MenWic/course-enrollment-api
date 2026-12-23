@@ -13,8 +13,25 @@ Requisito: JDK 25. Maven lo descarga el wrapper y la base de datos es H2 en memo
 
 - API: http://localhost:8080 (otro puerto: `PORT=8081 ./mvnw spring-boot:run`)
 - Swagger UI: http://localhost:8080/swagger-ui.html, que muestra [docs/openapi.yaml](docs/openapi.yaml)
-- Peticiones de ejemplo, con éxito y error: [http/enrollment-api.http](http/enrollment-api.http)
+- Peticiones de éxito y error: [colección de Postman](#probar-con-postman)
 - Pruebas: `./mvnw verify`
+
+## Probar con Postman
+
+1. Importar en Postman los dos archivos de [postman/](postman): la colección y su entorno.
+2. Elegir el entorno `course-enrollment-api (local)`.
+3. Con la API levantada, ejecutar la colección completa con **Run**, o cada petición en orden.
+
+Cada petición indica en su nombre el código esperado y lo comprueba. Los ids se guardan solos y la colección se puede
+repetir sin borrar los datos.
+
+| Carpeta | Respuestas |
+|---|---|
+| Estudiantes | 201, 400 y 409 |
+| Cursos | 201 y 400 |
+| Asignación de cursos | 200, 201, 404, 409 y 422 |
+
+Las mismas peticiones, sin Postman: [http/enrollment-api.http](http/enrollment-api.http).
 
 ## Operaciones
 
