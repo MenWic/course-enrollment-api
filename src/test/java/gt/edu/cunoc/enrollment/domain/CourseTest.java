@@ -3,7 +3,6 @@ package gt.edu.cunoc.enrollment.domain;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CourseTest {
@@ -20,10 +19,10 @@ class CourseTest {
     }
 
     @Test
-    void acceptsStudentsUntilTheLastSeat() {
-        Course course = Course.register("SA-1", "Software Avanzado", 2);
+    void takesSeatsUntilNoneIsLeft() {
+        Course full = Course.register("SA-1", "Software Avanzado", 2).takeSeat().takeSeat();
 
-        assertThatCode(() -> course.ensureSeatAvailable(1)).doesNotThrowAnyException();
-        assertThatThrownBy(() -> course.ensureSeatAvailable(2)).isInstanceOf(CourseFullException.class);
+        assertThat(full.availableSeats()).isZero();
+        assertThatThrownBy(full::takeSeat).isInstanceOf(CourseFullException.class);
     }
 }

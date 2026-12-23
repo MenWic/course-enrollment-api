@@ -1,6 +1,6 @@
 # Reglas de desarrollo
 
-API de inscripción de cursos: Java 25, Spring Boot 4.2, JPA. Paquete raíz `gt.edu.cunoc.enrollment`.
+API de inscripción de cursos: Java 25, Spring Boot 4.2, PostgreSQL, Flyway. Paquete raíz `gt.edu.cunoc.enrollment`.
 Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, sin agregar lo que no piden.
 
 ## Estructura
@@ -10,9 +10,12 @@ Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, s
    mapear desde su Response, sin WebMapper. Un slice no usa otro slice.
 2. Dependencias hacia adentro: `http` → `core` → `domain`; `infrastructure` → `core` y `domain`. El dominio es Java
    puro. El núcleo no conoce HTTP, JPA ni proveedores. Lo comprueba `ArchitectureTest`.
-3. Interfaces con prefijo `I`, solo en `core/port/out`. El Endpoint usa la clase del UseCase.
-4. El UseCase es `@Service`, con un único método público `execute`, `@Transactional` si escribe.
-5. La entidad JPA no sale de `infrastructure/persistence`. Entre entidades se referencia por id.
+3. Interfaces con prefijo `I`, solo para puertos de salida: en `core/port/out`, o en el `core` del slice si solo él lo
+   usa. El Endpoint usa la clase del UseCase.
+4. El UseCase es `@Service`, con un único método público `execute`, `@Transactional` si escribe. Quien descuenta cupo
+   lee el curso con bloqueo.
+5. La entidad JPA no sale de `infrastructure/persistence`. Entre entidades se referencia por id. El esquema solo cambia
+   con una migración nueva en `db/migration`; una ya aplicada no se edita. SQL siempre con parámetros.
 
 ## Reglas y errores
 6. Forma en el Request con Bean Validation; reglas en el UseCase o el dominio; unicidad también en la base, con una
@@ -29,8 +32,9 @@ Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, s
 13. Prohibido `Impl`, `Manager`, `Helper`, `Utils`, `Service` y `Dto` en nombres. Nada "por si acaso".
 
 ## Pruebas
-14. Reglas del UseCase y del dominio sin Spring y con fakes; contrato HTTP con MockMvc. Cada prueba verifica un
-    resultado, con un nombre en inglés que describe el comportamiento.
+14. Reglas del UseCase y del dominio sin Spring y con fakes; contrato HTTP con MockMvc. Lo que toca la
+    base es `*IT` y usa PostgreSQL con Testcontainers. Cada prueba verifica un resultado, con
+    un nombre en inglés que describe el comportamiento.
 
 ## Revisión por roles
 Se recorre al terminar cada caso de uso y de nuevo en el PR. Un hallazgo que rompe un requisito o una regla de
@@ -45,5 +49,5 @@ estructura bloquea el merge.
 | Pruebas | ¿Fallarían si la regla se rompe? | Prueba que solo ejecuta código, dependencia del orden |
 
 ## Git
-Los cambios entran a `main` por PR y cada versión se marca con un tag `vX.Y.Z`. Mensajes convencionales
-(`feat: ...`, `docs: ...`).
+Los cambios entran a `main` por PR, con commits de un solo propósito y mensajes convencionales (`feat: ...`,
+`docs: ...`).

@@ -1,3 +1,4 @@
+# En orden y con la base vacía: `docker compose down -v` borra los datos anteriores
 @baseUrl = http://localhost:8080
 
 ### 1. Registrar estudiante -> 201
@@ -65,3 +66,15 @@ GET {{baseUrl}}/api/students/1/courses
 
 ### 12. Estudiante inexistente -> 404
 GET {{baseUrl}}/api/students/99/courses
+
+### 13. Estudiantes asignados en un rango de fechas -> 200
+GET {{baseUrl}}/api/courses/SA-1/students?from=2026-01-01&to=2030-12-31
+
+### 14. Sin fechas -> 400 con la lista errors
+GET {{baseUrl}}/api/courses/SA-1/students
+
+### 15. Rango invertido -> 400
+GET {{baseUrl}}/api/courses/SA-1/students?from=2026-12-31&to=2026-01-01
+
+### 16. Curso inexistente -> 404
+GET {{baseUrl}}/api/courses/NO-EXISTE/students?from=2026-01-01&to=2030-12-31

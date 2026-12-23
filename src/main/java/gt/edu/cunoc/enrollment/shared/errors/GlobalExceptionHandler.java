@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -70,11 +71,16 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static ProblemDetail validationProblem(MethodArgumentNotValidException ex, HttpServletRequest request) {
         List<Violation> violations = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> new Violation(error.getField(), error.getDefaultMessage()))
+                .map(error -> new Violation(error.getField(), messageOf(error)))
                 .toList();
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "La petición tiene campos inválidos", request);
         problem.setProperty("errors", violations);
         return problem;
+    }
+
+    // El mensaje propio de un fallo de conversión expone nombres de clases
+    private static String messageOf(FieldError error) {
+        return error.isBindingFailure() ? "El valor no tiene el formato esperado" : error.getDefaultMessage();
     }
 
     private static String detailFor(HttpStatusCode status) {

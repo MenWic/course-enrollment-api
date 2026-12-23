@@ -7,11 +7,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "courses", uniqueConstraints = @UniqueConstraint(
-        name = CourseJpaEntity.UNIQUE_CONSTRAINT, columnNames = "code"))
+@Table(name = "courses")
 class CourseJpaEntity {
     static final String UNIQUE_CONSTRAINT = "uk_courses_code";
 
@@ -28,6 +26,9 @@ class CourseJpaEntity {
     @Column(nullable = false)
     private int capacity;
 
+    @Column(name = "available_seats", nullable = false)
+    private int availableSeats;
+
     protected CourseJpaEntity() { }
 
     static CourseJpaEntity from(Course course) {
@@ -36,10 +37,11 @@ class CourseJpaEntity {
         entity.code = course.code();
         entity.name = course.name();
         entity.capacity = course.capacity();
+        entity.availableSeats = course.availableSeats();
         return entity;
     }
 
     Course toDomain() {
-        return new Course(id, code, name, capacity);
+        return new Course(id, code, name, capacity, availableSeats);
     }
 }

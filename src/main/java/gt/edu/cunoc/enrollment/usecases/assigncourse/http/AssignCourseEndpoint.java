@@ -6,6 +6,7 @@ import gt.edu.cunoc.enrollment.usecases.assigncourse.core.AssignCourseUseCase;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,7 +37,8 @@ class AssignCourseEndpoint {
     ) {
     }
 
-    private record AssignCourseResponse(Long id, Long studentId, String courseCode, String courseName) {
+    private record AssignCourseResponse(Long id, Long studentId, String courseCode, String courseName,
+            Instant assignedAt) {
     }
 
     // Traduce entre el contrato HTTP y el contrato del caso de uso
@@ -48,7 +50,8 @@ class AssignCourseEndpoint {
         }
 
         static AssignCourseResponse toResponse(AssignCourseResult result) {
-            return new AssignCourseResponse(result.id(), result.studentId(), result.courseCode(), result.courseName());
+            return new AssignCourseResponse(result.id(), result.studentId(), result.courseCode(), result.courseName(),
+                    result.assignedAt());
         }
     }
 }

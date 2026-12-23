@@ -1,0 +1,21 @@
+# Las credenciales se leen de .env, que no se versiona (ver .env.example)
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: enrollment
+      POSTGRES_USER: ${DB_USER:?copia .env.example como .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copia .env.example como .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - enrollment-data:/var/lib/postgresql/data
+    healthcheck:
+      # Por TCP: en el primer arranque el socket local responde antes de que la base esté lista
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d enrollment"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  enrollment-data:

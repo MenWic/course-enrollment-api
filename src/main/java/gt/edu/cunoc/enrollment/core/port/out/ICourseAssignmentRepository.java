@@ -10,7 +10,5 @@ public interface ICourseAssignmentRepository {
 
     boolean exists(Long studentId, Long courseId);
 
-    long countByCourseId(Long courseId);
-
     List<Course> findCoursesByStudentId(Long studentId);
 }

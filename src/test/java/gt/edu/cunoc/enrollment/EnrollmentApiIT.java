@@ -1,9 +1,12 @@
 package gt.edu.cunoc.enrollment;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -20,7 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Contrato HTTP completo: cada prueba usa sus propios carnés y códigos para no depender del orden
 @SpringBootTest
 @AutoConfigureMockMvc
-class EnrollmentApiTest {
+@Import(PostgresTestConfiguration.class)
+class EnrollmentApiIT {
     @Autowired
     private MockMvc mvc;
 
@@ -94,7 +98,8 @@ class EnrollmentApiTest {
 
         assign(student, "API-3").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.studentId").value(student))
-                .andExpect(jsonPath("$.courseCode").value("API-3"));
+                .andExpect(jsonPath("$.courseCode").value("API-3"))
+                .andExpect(jsonPath("$.assignedAt").isNotEmpty());
 
         mvc.perform(get("/api/students/{id}/courses", student)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -133,6 +138,49 @@ class EnrollmentApiTest {
     }
 
     @Test
+    void listsTheStudentsAssignedInTheDateRange() throws Exception {
+        int student = idOf(registerStudent("API-10"));
+        registerCourse("API-10", 5);
+        String assignedAt = read(bodyOf(assign(student, "API-10")), "$.assignedAt");
+        LocalDate today = LocalDate.now(ZoneId.of("America/Guatemala"));
+
+        // Un día de margen por si la medianoche cae a mitad de la prueba
+        studentsOf("API-10", today.minusDays(1), today.plusDays(1)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(student))
+                .andExpect(jsonPath("$[0].carnet").value("API-10"))
+                .andExpect(jsonPath("$[0].name").value("Ana López"))
+                .andExpect(jsonPath("$[0].assignedAt").value(assignedAt));
+        studentsOf("API-10", today.minusDays(9), today.minusDays(8)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void requiresBothDatesOfTheRange() throws Exception {
+        expectInvalidFields(mvc.perform(get("/api/courses/API-1/students")), "from", "to");
+    }
+
+    @Test
+    void rejectsDatesWithAnotherFormat() throws Exception {
+        expectInvalidFields(mvc.perform(get("/api/courses/API-1/students?from=01/12/2026&to=2026-12-31")), "from")
+                .andExpect(jsonPath("$.errors[0].message").value("El valor no tiene el formato esperado"));
+    }
+
+    @Test
+    void rejectsInvertedDateRange() throws Exception {
+        LocalDate day = LocalDate.of(2026, 12, 1);
+
+        expectProblem(studentsOf("API-1", day, day.minusDays(1)), 400, "invalid-input");
+    }
+
+    @Test
+    void reportsMissingCourseWhenListingItsStudents() throws Exception {
+        LocalDate day = LocalDate.of(2026, 12, 1);
+
+        expectProblem(studentsOf("NO-EXISTE", day, day), 404, "not-found");
+    }
+
+    @Test
     void reportsMissingStudentAndMissingCourse() throws Exception {
         int student = idOf(registerStudent("API-6"));
 
@@ -164,16 +212,25 @@ class EnrollmentApiTest {
                 {"courseCode": "%s"}""".formatted(code));
     }
 
+    private ResultActions studentsOf(String code, LocalDate from, LocalDate to) throws Exception {
+        return mvc.perform(get("/api/courses/{code}/students", code)
+                .param("from", from.toString()).param("to", to.toString()));
+    }
+
     private ResultActions postJson(String path, String body) throws Exception {
         return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private static int idOf(ResultActions response) throws Exception {
-        return read(response.andReturn().getResponse().getContentAsString(), "$.id");
+        return read(bodyOf(response), "$.id");
     }
 
-    private static void expectInvalidFields(ResultActions response, String... fields) throws Exception {
-        expectProblem(response, 400, "invalid-input")
+    private static String bodyOf(ResultActions response) throws Exception {
+        return response.andReturn().getResponse().getContentAsString();
+    }
+
+    private static ResultActions expectInvalidFields(ResultActions response, String... fields) throws Exception {
+        return expectProblem(response, 400, "invalid-input")
                 .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder(fields)));
     }
 

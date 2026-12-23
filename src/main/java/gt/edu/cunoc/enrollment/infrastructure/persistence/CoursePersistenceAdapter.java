@@ -34,7 +34,7 @@ class CoursePersistenceAdapter implements ICourseRepository {
     }
 
     @Override
-    public Optional<Course> findByCode(String code) {
-        return jpa.findByCode(code).map(CourseJpaEntity::toDomain);
+    public Optional<Course> findByCodeForUpdate(String code) {
+        return jpa.findForUpdateByCode(code).map(CourseJpaEntity::toDomain);
     }
 }

@@ -22,11 +22,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AssignCourseUseCaseTest {
     private static final Long ANA = 1L;
     private static final Long LUIS = 2L;
-    private static final Course ONE_SEAT = new Course(10L, "SA-1", "Software Avanzado", 1);
+    private static final Course ONE_SEAT = new Course(10L, "SA-1", "Software Avanzado", 1, 1);
 
+    private final FakeCourses courses = new FakeCourses();
     private final FakeAssignments assignments = new FakeAssignments();
     private final AssignCourseUseCase useCase =
-            new AssignCourseUseCase(new FakeStudents(), new FakeCourses(), assignments);
+            new AssignCourseUseCase(new FakeStudents(), courses, assignments);
 
     @Test
     void assignsTheCourseToTheStudent() {
@@ -34,6 +35,7 @@ class AssignCourseUseCaseTest {
 
         assertThat(result.courseCode()).isEqualTo("SA-1");
         assertThat(assignments.exists(ANA, ONE_SEAT.id())).isTrue();
+        assertThat(courses.stored.availableSeats()).isZero();
     }
 
     @Test
@@ -62,7 +64,7 @@ class AssignCourseUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new AssignCourseCommand(LUIS, "SA-1")))
                 .isInstanceOf(CourseFullException.class);
-        assertThat(assignments.countByCourseId(ONE_SEAT.id())).isEqualTo(1);
+        assertThat(assignments.exists(LUIS, ONE_SEAT.id())).isFalse();
     }
 
     private static class FakeStudents implements IStudentRepository {
@@ -83,9 +85,12 @@ class AssignCourseUseCaseTest {
     }
 
     private static class FakeCourses implements ICourseRepository {
+        private Course stored = ONE_SEAT;
+
         @Override
         public Course save(Course course) {
-            throw new UnsupportedOperationException();
+            stored = course;
+            return course;
         }
 
         @Override
@@ -94,8 +99,8 @@ class AssignCourseUseCaseTest {
         }
 
         @Override
-        public Optional<Course> findByCode(String code) {
-            return Optional.of(ONE_SEAT).filter(course -> course.code().equals(code));
+        public Optional<Course> findByCodeForUpdate(String code) {
+            return Optional.of(stored).filter(course -> course.code().equals(code));
         }
     }
 
@@ -110,12 +115,8 @@ class AssignCourseUseCaseTest {
 
         @Override
         public boolean exists(Long studentId, Long courseId) {
-            return saved.contains(CourseAssignment.of(studentId, courseId));
-        }
-
-        @Override
-        public long countByCourseId(Long courseId) {
-            return saved.stream().filter(assignment -> assignment.courseId().equals(courseId)).count();
+            return saved.stream().anyMatch(assignment ->
+                    assignment.studentId().equals(studentId) && assignment.courseId().equals(courseId));
         }
 
         @Override
