@@ -1,17 +1,22 @@
 openapi: 3.1.0
 info:
   title: Inscripción y asignación de cursos
-  version: 2.0.0
+  version: 3.0.0
   description: |
     API de una unidad académica ficticia: registra estudiantes y cursos, asigna cursos a los estudiantes y consulta
     quiénes se asignaron en un rango de fechas.
 
+    Todas las operaciones piden un token (`Authorization: Bearer <token>`), salvo el inicio de sesión que lo entrega.
+    Registrar cursos exige además el permiso `courses:write`.
+
     Este archivo es la fuente de verdad del contrato. Todos los errores usan Problem Details (RFC 9457) con el
-    tipo de medio `application/problem+json`:
+    tipo de medio `application/problem+json`, salvo el 400 de una URL mal formada, que no llega a la API:
 
     | HTTP | Cuándo |
     |---|---|
     | 400 | La entrada no tiene la forma esperada; `errors` indica los campos inválidos |
+    | 401 | Falta el token o no es válido; o las credenciales son incorrectas |
+    | 403 | El token es válido, pero no trae el permiso que pide la operación |
     | 404 | El estudiante o el curso no existe |
     | 409 | Choca con lo ya registrado: carné, código o curso repetido |
     | 422 | La petición es válida, pero el curso no tiene cupo |
@@ -20,12 +25,57 @@ info:
 servers:
   - url: /
     description: Mismo servidor que entrega este contrato
+security:
+  - bearerAuth: []
 tags:
+  - name: Sesión
   - name: Estudiantes
   - name: Cursos
   - name: Asignaciones
 
 paths:
+  /api/auth/login:
+    post:
+      tags: [Sesión]
+      operationId: login
+      summary: Iniciar sesión
+      description: Entrega un JWT que vence a los 30 minutos y lleva los permisos del usuario.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Credenciales correctas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessToken'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          description: Usuario o contraseña incorrectos; no se indica cuál de los dos falló
+          headers:
+            WWW-Authenticate:
+              $ref: '#/components/headers/WWWAuthenticate'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://course-enrollment.example/problems/unauthorized
+                title: No autenticado
+                status: 401
+                detail: Usuario o contraseña incorrectos
+                instance: /api/auth/login
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/students:
     post:
       tags: [Estudiantes]
@@ -47,6 +97,8 @@ paths:
                 $ref: '#/components/schemas/Student'
         '400':
           $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '409':
           description: Ya existe un estudiante con ese carné
           content:
@@ -69,7 +121,7 @@ paths:
       tags: [Cursos]
       operationId: registerCourse
       summary: Registrar curso
-      description: El código es único. El cupo es mayor que cero.
+      description: El código es único. El cupo es mayor que cero. Exige el permiso `courses:write`.
       requestBody:
         required: true
         content:
@@ -85,6 +137,10 @@ paths:
                 $ref: '#/components/schemas/Course'
         '400':
           $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           description: Ya existe un curso con ese código
           content:
@@ -134,6 +190,8 @@ paths:
                 $ref: '#/components/schemas/CourseAssignment'
         '400':
           $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: El estudiante o el curso no existe
           content:
@@ -211,6 +269,8 @@ paths:
                 status: 400
                 detail: La petición no es un JSON válido o tiene un valor con formato incorrecto
                 instance: /api/students/abc/courses
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: El estudiante no existe
           content:
@@ -293,6 +353,8 @@ paths:
                     status: 400
                     detail: La fecha inicial no puede ser posterior a la final
                     instance: /api/courses/SA-1/students
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: El curso no existe
           content:
@@ -309,6 +371,18 @@ paths:
           $ref: '#/components/responses/InternalError'
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: El `accessToken` que entrega `POST /api/auth/login`
+  headers:
+    WWWAuthenticate:
+      description: Esquema de autenticación que espera la API
+      schema:
+        type: string
+        const: Bearer
   responses:
     InvalidInput:
       description: Entrada inválida
@@ -336,6 +410,33 @@ components:
                 status: 400
                 detail: La petición no es un JSON válido o tiene un valor con formato incorrecto
                 instance: /api/students
+    Unauthorized:
+      description: Falta el token, venció, fue alterado o es de otro emisor
+      headers:
+        WWW-Authenticate:
+          $ref: '#/components/headers/WWWAuthenticate'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://course-enrollment.example/problems/unauthorized
+            title: No autenticado
+            status: 401
+            detail: Se requiere un token válido
+            instance: /api/courses
+    Forbidden:
+      description: El token es válido, pero no trae el permiso
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://course-enrollment.example/problems/forbidden
+            title: Acceso denegado
+            status: 403
+            detail: No tiene permiso para realizar esta operación
+            instance: /api/courses
     UnsupportedMediaType:
       description: El cuerpo no es JSON
       content:
@@ -362,6 +463,35 @@ components:
             instance: /api/students
 
   schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          examples: [admin]
+        password:
+          type: string
+          format: password
+          minLength: 1
+          pattern: '\S'
+    AccessToken:
+      type: object
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+          description: JWT firmado con HS256
+        tokenType:
+          type: string
+          const: Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          description: Segundos de validez
+          examples: [1800]
     RegisterStudentRequest:
       type: object
       required: [carnet, name, email]
