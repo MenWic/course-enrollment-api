@@ -141,7 +141,7 @@ class EnrollmentApiIT {
     void listsTheStudentsAssignedInTheDateRange() throws Exception {
         int student = idOf(registerStudent("API-10"));
         registerCourse("API-10", 5);
-        assign(student, "API-10");
+        String assignedAt = read(bodyOf(assign(student, "API-10")), "$.assignedAt");
         LocalDate today = LocalDate.now(ZoneId.of("America/Guatemala"));
 
         // Un día de margen por si la medianoche cae a mitad de la prueba
@@ -150,7 +150,7 @@ class EnrollmentApiIT {
                 .andExpect(jsonPath("$[0].id").value(student))
                 .andExpect(jsonPath("$[0].carnet").value("API-10"))
                 .andExpect(jsonPath("$[0].name").value("Ana López"))
-                .andExpect(jsonPath("$[0].assignedAt").isNotEmpty());
+                .andExpect(jsonPath("$[0].assignedAt").value(assignedAt));
         studentsOf("API-10", today.minusDays(9), today.minusDays(8)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -222,7 +222,11 @@ class EnrollmentApiIT {
     }
 
     private static int idOf(ResultActions response) throws Exception {
-        return read(response.andReturn().getResponse().getContentAsString(), "$.id");
+        return read(bodyOf(response), "$.id");
+    }
+
+    private static String bodyOf(ResultActions response) throws Exception {
+        return response.andReturn().getResponse().getContentAsString();
     }
 
     private static ResultActions expectInvalidFields(ResultActions response, String... fields) throws Exception {

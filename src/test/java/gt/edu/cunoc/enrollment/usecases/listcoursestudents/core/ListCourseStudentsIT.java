@@ -30,11 +30,11 @@ class ListCourseStudentsIT {
     private ICourseAssignmentRepository assignments;
 
     @Test
-    void includesTheWholeFirstAndLastDayInGuatemala() {
+    void listsTheWholeFirstAndLastDayInGuatemalaOldestFirst() {
         Long course = registerCourse("LS-1");
         assignAt("2026-12-01T05:59:59Z", "LS-1A", course);
-        assignAt("2026-12-01T06:00:00Z", "LS-1B", course);
         assignAt("2026-12-03T05:59:59Z", "LS-1C", course);
+        assignAt("2026-12-01T06:00:00Z", "LS-1B", course);
         assignAt("2026-12-03T06:00:00Z", "LS-1D", course);
 
         assertThat(useCase.execute(new ListCourseStudentsQuery("LS-1", LocalDate.of(2026, 12, 1),
