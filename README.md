@@ -33,8 +33,8 @@ Un slice por operación (REPR) y las dependencias siempre hacia adentro:
 usecases/<caso>/http    Endpoint, Request y Response: solo traducen HTTP
 usecases/<caso>/core    Command o Query, UseCase y Result: aplican las reglas
 core/port/out           contratos que el núcleo necesita de la persistencia
-core/exception          errores del negocio, sin códigos HTTP
-domain                  Student, Course y CourseAssignment: Java puro
+core/exception          errores que detecta el caso de uso, sin códigos HTTP
+domain                  Student, Course y CourseAssignment, con sus reglas y errores: Java puro
 infrastructure          adaptadores JPA que implementan los puertos
 shared/errors           traducción única de excepciones a Problem Details
 ```
@@ -66,3 +66,7 @@ Todos usan Problem Details (RFC 9457), incluidos los del propio framework.
 
 **Límite conocido:** el cupo se compara contra el número de asignaciones, así que dos peticiones simultáneas por el
 último lugar podrían entrar ambas. Los duplicados sí están protegidos por restricciones únicas.
+
+## Licencia
+
+[MIT](LICENSE)

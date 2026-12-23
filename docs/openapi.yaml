@@ -14,6 +14,7 @@ info:
     | 404 | El estudiante o el curso no existe |
     | 409 | Choca con lo ya registrado: carné, código o curso repetido |
     | 422 | La petición es válida, pero el curso no tiene cupo |
+    | 415 | El cuerpo no es `application/json` |
     | 500 | Error interno, sin detalles técnicos |
 servers:
   - url: /
@@ -29,7 +30,7 @@ paths:
       tags: [Estudiantes]
       operationId: registerStudent
       summary: Registrar estudiante
-      description: El carné es único. El correo se guarda en minúsculas.
+      description: El carné es único.
       requestBody:
         required: true
         content:
@@ -57,6 +58,8 @@ paths:
                 status: 409
                 detail: Ya existe un estudiante con carné 201930643
                 instance: /api/students
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -65,7 +68,7 @@ paths:
       tags: [Cursos]
       operationId: registerCourse
       summary: Registrar curso
-      description: El código es único y se guarda en mayúsculas. El cupo es mayor que cero.
+      description: El código es único. El cupo es mayor que cero.
       requestBody:
         required: true
         content:
@@ -93,6 +96,8 @@ paths:
                 status: 409
                 detail: Ya existe un curso con código SA-1
                 instance: /api/courses
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -173,6 +178,8 @@ paths:
                 status: 422
                 detail: El curso SA-1 no tiene cupo disponible
                 instance: /api/students/1/courses
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/InternalError'
     get:
@@ -244,6 +251,18 @@ components:
                 status: 400
                 detail: La petición no es un JSON válido o tiene un valor con formato incorrecto
                 instance: /api/students
+    UnsupportedMediaType:
+      description: El cuerpo no es JSON
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://course-enrollment.example/problems/request-not-supported
+            title: Petición no admitida
+            status: 415
+            detail: El cuerpo debe enviarse como application/json
+            instance: /api/students
     InternalError:
       description: Error interno
       content:
@@ -265,11 +284,13 @@ components:
         carnet:
           type: string
           minLength: 1
+          pattern: '\S'
           maxLength: 20
           examples: ['201930643']
         name:
           type: string
           minLength: 1
+          pattern: '\S'
           maxLength: 120
           examples: [Ana López]
         email:
@@ -302,11 +323,13 @@ components:
         code:
           type: string
           minLength: 1
+          pattern: '\S'
           maxLength: 20
           examples: [SA-1]
         name:
           type: string
           minLength: 1
+          pattern: '\S'
           maxLength: 120
           examples: [Software Avanzado]
         capacity:
@@ -340,8 +363,9 @@ components:
         courseCode:
           type: string
           minLength: 1
+          pattern: '\S'
           maxLength: 20
-          description: Código del curso, sin distinguir mayúsculas
+          description: Código del curso
           examples: [SA-1]
     CourseAssignment:
       type: object
