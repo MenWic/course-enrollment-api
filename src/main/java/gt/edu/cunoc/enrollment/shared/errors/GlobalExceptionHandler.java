@@ -10,6 +10,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -30,6 +32,22 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail invalidInput(InvalidInputException ex, HttpServletRequest request) {
         return problem(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> invalidCredentials(UnauthenticatedException ex, HttpServletRequest request) {
+        return unauthorized(ex.getMessage(), request);
+    }
+
+    // El token falta, venció, fue alterado o es de otro emisor
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> invalidToken(AuthenticationException ex, HttpServletRequest request) {
+        return unauthorized("Se requiere un token válido", request);
+    }
+
+    @ExceptionHandler
+    ProblemDetail accessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return problem(HttpStatus.FORBIDDEN, "No tiene permiso para realizar esta operación", request);
     }
 
     @ExceptionHandler
@@ -93,6 +111,13 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         };
     }
 
+    // HTTP exige que un 401 indique cómo autenticarse
+    private static ResponseEntity<ProblemDetail> unauthorized(String detail, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .body(problem(HttpStatus.UNAUTHORIZED, detail, request));
+    }
+
     private static ProblemDetail problem(HttpStatus status, String detail, HttpServletRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(URI.create(TYPE_BASE + typeFor(status)));
@@ -104,6 +129,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static String typeFor(HttpStatus status) {
         return switch (status) {
             case BAD_REQUEST -> "invalid-input";
+            case UNAUTHORIZED -> "unauthorized";
+            case FORBIDDEN -> "forbidden";
             case NOT_FOUND -> "not-found";
             case CONFLICT -> "conflict";
             case UNPROCESSABLE_CONTENT -> "business-rule";
@@ -115,6 +142,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static String titleFor(HttpStatus status) {
         return switch (status) {
             case BAD_REQUEST -> "Entrada inválida";
+            case UNAUTHORIZED -> "No autenticado";
+            case FORBIDDEN -> "Acceso denegado";
             case NOT_FOUND -> "Recurso no encontrado";
             case CONFLICT -> "Conflicto con el estado actual";
             case UNPROCESSABLE_CONTENT -> "Regla de negocio incumplida";

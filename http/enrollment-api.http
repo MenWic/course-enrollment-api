@@ -1,80 +1,137 @@
 # En orden y con la base vacía: `docker compose down -v` borra los datos anteriores
 @baseUrl = http://localhost:8080
+# Pegar aquí los accessToken de las peticiones A y B; no se guardan en Git
+@adminToken = token-de-admin
+@assistantToken = token-de-asistente
+
+### A. Token de admin, con el permiso courses:write (contraseña: ADMIN_PASSWORD de .env) -> 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username": "admin", "password": "ADMIN_PASSWORD"}
+
+### B. Token de asistente, sin ese permiso (contraseña: ASSISTANT_PASSWORD de .env) -> 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username": "asistente", "password": "ASSISTANT_PASSWORD"}
+
+### C. Acceso válido: admin registra un curso -> 201
+POST {{baseUrl}}/api/courses
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"code": "SEG-1", "name": "Seguridad", "capacity": 30}
+
+### D. Sin token -> 401
+POST {{baseUrl}}/api/courses
+Content-Type: application/json
+
+{"code": "SEG-2", "name": "Seguridad", "capacity": 30}
+
+### E. Token válido sin el permiso -> 403
+POST {{baseUrl}}/api/courses
+Authorization: Bearer {{assistantToken}}
+Content-Type: application/json
+
+{"code": "SEG-2", "name": "Seguridad", "capacity": 30}
+
+### F. Contraseña incorrecta -> 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username": "admin", "password": "incorrecta"}
 
 ### 1. Registrar estudiante -> 201
 POST {{baseUrl}}/api/students
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"carnet": "201930643", "name": "Ana López", "email": "ana@cunoc.edu.gt"}
 
 ### 2. Mismo carné -> 409
 POST {{baseUrl}}/api/students
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"carnet": "201930643", "name": "Otra persona", "email": "otra@cunoc.edu.gt"}
 
 ### 3. Campos inválidos -> 400 con la lista errors
 POST {{baseUrl}}/api/students
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"carnet": "", "email": "no-es-correo"}
 
 ### 4. Segundo estudiante -> 201
 POST {{baseUrl}}/api/students
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"carnet": "201930644", "name": "Luis Pérez", "email": "luis@cunoc.edu.gt"}
 
 ### 5. Registrar curso con un solo lugar -> 201
 POST {{baseUrl}}/api/courses
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"code": "SA-1", "name": "Software Avanzado", "capacity": 1}
 
 ### 6. Cupo en cero -> 400
 POST {{baseUrl}}/api/courses
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"code": "SA-2", "name": "Otro curso", "capacity": 0}
 
 ### 7. Asignar curso -> 201
 POST {{baseUrl}}/api/students/1/courses
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"courseCode": "SA-1"}
 
 ### 8. Curso repetido -> 409
 POST {{baseUrl}}/api/students/1/courses
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"courseCode": "SA-1"}
 
 ### 9. Sin cupo -> 422
 POST {{baseUrl}}/api/students/2/courses
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"courseCode": "SA-1"}
 
 ### 10. Curso inexistente -> 404
 POST {{baseUrl}}/api/students/1/courses
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {"courseCode": "NO-EXISTE"}
 
 ### 11. Cursos del estudiante -> 200
 GET {{baseUrl}}/api/students/1/courses
+Authorization: Bearer {{adminToken}}
 
 ### 12. Estudiante inexistente -> 404
 GET {{baseUrl}}/api/students/99/courses
+Authorization: Bearer {{adminToken}}
 
 ### 13. Estudiantes asignados en un rango de fechas -> 200
 GET {{baseUrl}}/api/courses/SA-1/students?from=2026-01-01&to=2030-12-31
+Authorization: Bearer {{adminToken}}
 
 ### 14. Sin fechas -> 400 con la lista errors
 GET {{baseUrl}}/api/courses/SA-1/students
+Authorization: Bearer {{adminToken}}
 
 ### 15. Rango invertido -> 400
 GET {{baseUrl}}/api/courses/SA-1/students?from=2026-12-31&to=2026-01-01
+Authorization: Bearer {{adminToken}}
 
 ### 16. Curso inexistente -> 404
 GET {{baseUrl}}/api/courses/NO-EXISTE/students?from=2026-01-01&to=2030-12-31
+Authorization: Bearer {{adminToken}}

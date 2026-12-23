@@ -1,6 +1,7 @@
 # Reglas de desarrollo
 
-API de inscripción de cursos: Java 25, Spring Boot 4.2, PostgreSQL, Flyway. Paquete raíz `gt.edu.cunoc.enrollment`.
+API de inscripción de cursos: Java 25, Spring Boot 4.2, Spring Security, PostgreSQL, Flyway. Paquete raíz
+`gt.edu.cunoc.enrollment`.
 Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, sin agregar lo que no piden.
 
 ## Estructura
@@ -20,10 +21,13 @@ Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, s
 ## Reglas y errores
 6. Forma en el Request con Bean Validation; reglas en el UseCase o el dominio; unicidad también en la base, con una
    restricción con nombre que el adaptador traduce.
-7. Las excepciones heredan de `shared/errors` y no conocen HTTP: `InvalidInput` 400, `NotFound` 404, `Conflict` 409
-   (duplicados), `BusinessRule` 422 (sin cupo). Solo `GlobalExceptionHandler` elige el código.
+7. Las excepciones heredan de `shared/errors` y no conocen HTTP: `InvalidInput` 400, `Unauthenticated` 401,
+   `NotFound` 404, `Conflict` 409 (duplicados), `BusinessRule` 422 (sin cupo). Solo `GlobalExceptionHandler` elige el
+   código.
 8. `docs/openapi.yaml` es la fuente de verdad y cambia en el mismo PR que el código.
 9. Credenciales solo en variables de entorno o `.env`.
+   Toda ruta nueva exige token. Si exige un permiso, se declara en `SecurityConfig` con `hasAuthority`, nunca por rol
+   ni dentro del UseCase.
 
 ## Estilo
 10. Código en inglés (`carnet` se conserva por ser el término del negocio); mensajes y comentarios en español.
@@ -46,6 +50,7 @@ estructura bloquea el merge.
 | Arquitectura | ¿Las dependencias van hacia adentro y cada pieza se justifica? | Regla en el Endpoint, puerto sin uso, slice que llama a otro |
 | Calidad | ¿Se lee de arriba abajo sin explicación? | Duplicación, nombre ambiguo, abstracción sin segundo uso |
 | Contrato y errores | ¿El OpenAPI dice lo que la API responde? | Código sin documentar, error con otro formato, detalle interno expuesto |
+| Seguridad | ¿Quién puede llamar y qué se expone? | Ruta pública sin motivo, secreto en Git, error que revela datos |
 | Pruebas | ¿Fallarían si la regla se rompe? | Prueba que solo ejecuta código, dependencia del orden |
 
 ## Git

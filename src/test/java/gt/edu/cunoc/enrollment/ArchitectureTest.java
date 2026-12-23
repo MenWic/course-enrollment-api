@@ -22,7 +22,7 @@ class ArchitectureTest {
             .that().resideInAnyPackage("..enrollment.core..", "..usecases.*.core..")
             .should().dependOnClassesThat().resideInAnyPackage("org.springframework.http..",
                     "org.springframework.web..", "org.springframework.data..",
-                    "org.springframework.jdbc..", "jakarta..",
+                    "org.springframework.jdbc..", "org.springframework.security..", "jakarta..",
                     "..usecases.*.http..", "..infrastructure..");
 
     @ArchTest
