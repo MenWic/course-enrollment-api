@@ -26,9 +26,29 @@ Los datos quedan en el volumen `enrollment-data` y sobreviven a `docker compose 
 
 - API: http://localhost:8080 (otro puerto: `PORT=8081 ./mvnw spring-boot:run`)
 - Swagger UI: http://localhost:8080/swagger-ui.html, que muestra [docs/openapi.yaml](docs/openapi.yaml)
-- Peticiones de ejemplo, con éxito y error: [http/enrollment-api.http](http/enrollment-api.http)
+- Peticiones de éxito y error: [colección de Postman](#probar-con-postman)
 - Pruebas: `./mvnw verify` (las `*IT` levantan su propio PostgreSQL en Docker; `./mvnw test` corre solo las que no lo
   necesitan)
+
+## Probar con Postman
+
+1. Importar en Postman los dos archivos de [postman/](postman): la colección y su entorno.
+2. Elegir el entorno `course-enrollment-api (local)` y escribir en `adminPassword` y `assistantPassword` las
+   contraseñas de `.env`.
+3. Con la API levantada, ejecutar la colección completa con **Run**, o cada petición en orden.
+
+Cada petición indica en su nombre el código esperado y lo comprueba. Los tokens y los ids se guardan solos y la
+colección se puede repetir sin borrar los datos.
+
+| Carpeta | Respuestas |
+|---|---|
+| Autenticación y permisos | 200, 201, 401 y 403 |
+| Estudiantes | 201, 400 y 409 |
+| Cursos | 201 y 400 |
+| Asignación de cursos | 200, 201, 404, 409 y 422 |
+| Estudiantes por rango de fechas | 200, 400 y 404 |
+
+Las mismas peticiones, sin Postman: [http/enrollment-api.http](http/enrollment-api.http).
 
 ## Autenticación y permisos
 
@@ -37,7 +57,7 @@ Los datos quedan en el volumen `enrollment-data` y sobreviven a `docker compose 
 | `admin` | Todo; su token trae el permiso `courses:write` |
 | `asistente` | Todo, menos registrar cursos |
 
-Obtener un token, que vence a los 30 minutos:
+El token vence a los 30 minutos. En Postman lo obtienen y guardan las dos primeras peticiones; con `curl`:
 
 ```bash
 curl -s http://localhost:8080/api/auth/login -H 'Content-Type: application/json' \
@@ -85,7 +105,7 @@ Content-Type: application/problem+json
 {"detail":"No tiene permiso para realizar esta operación","instance":"/api/courses","status":403,"title":"Acceso denegado","type":"https://course-enrollment.example/problems/forbidden"}
 ```
 
-Son las peticiones C, D y E de [http/enrollment-api.http](http/enrollment-api.http), y `SecurityIT` las comprueba.
+Están en la carpeta «Autenticación y permisos» de la colección, y `SecurityIT` las comprueba.
 
 ## Operaciones
 
