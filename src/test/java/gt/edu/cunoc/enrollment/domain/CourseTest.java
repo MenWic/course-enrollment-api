@@ -15,8 +15,8 @@ class CourseTest {
     }
 
     @Test
-    void normalizesTheCode() {
-        assertThat(Course.register(" sa-1 ", "Software Avanzado", 1).code()).isEqualTo("SA-1");
+    void trimsTheCode() {
+        assertThat(Course.register(" SA-1 ", "Software Avanzado", 1).code()).isEqualTo("SA-1");
     }
 
     @Test

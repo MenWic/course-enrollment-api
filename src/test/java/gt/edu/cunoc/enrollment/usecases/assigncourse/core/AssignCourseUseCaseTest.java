@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AssignCourseUseCaseTest {
     private static final Long ANA = 1L;
     private static final Long LUIS = 2L;
+    private static final Course ONE_SEAT = new Course(10L, "SA-1", "Software Avanzado", 1);
 
     private final FakeAssignments assignments = new FakeAssignments();
     private final AssignCourseUseCase useCase =
@@ -29,10 +30,10 @@ class AssignCourseUseCaseTest {
 
     @Test
     void assignsTheCourseToTheStudent() {
-        AssignCourseResult result = useCase.execute(new AssignCourseCommand(ANA, "sa-1"));
+        AssignCourseResult result = useCase.execute(new AssignCourseCommand(ANA, " SA-1 "));
 
         assertThat(result.courseCode()).isEqualTo("SA-1");
-        assertThat(assignments.exists(ANA, FakeCourses.ONE_SEAT.id())).isTrue();
+        assertThat(assignments.exists(ANA, ONE_SEAT.id())).isTrue();
     }
 
     @Test
@@ -61,7 +62,7 @@ class AssignCourseUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new AssignCourseCommand(LUIS, "SA-1")))
                 .isInstanceOf(CourseFullException.class);
-        assertThat(assignments.countByCourseId(FakeCourses.ONE_SEAT.id())).isEqualTo(1);
+        assertThat(assignments.countByCourseId(ONE_SEAT.id())).isEqualTo(1);
     }
 
     private static class FakeStudents implements IStudentRepository {
@@ -82,8 +83,6 @@ class AssignCourseUseCaseTest {
     }
 
     private static class FakeCourses implements ICourseRepository {
-        static final Course ONE_SEAT = new Course(10L, "SA-1", "Software Avanzado", 1);
-
         @Override
         public Course save(Course course) {
             throw new UnsupportedOperationException();

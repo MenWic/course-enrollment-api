@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static com.jayway.jsonpath.JsonPath.read;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,33 +25,66 @@ class EnrollmentApiTest {
     private MockMvc mvc;
 
     @Test
-    void registersStudentAndRejectsRepeatedCarnet() throws Exception {
+    void registersStudent() throws Exception {
         registerStudent("API-1").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.carnet").value("API-1"));
-
-        expectProblem(registerStudent("API-1"), 409, "conflict");
     }
 
     @Test
-    void registersCourseAndRejectsRepeatedCode() throws Exception {
+    void rejectsRepeatedCarnet() throws Exception {
+        registerStudent("API-7");
+
+        expectProblem(registerStudent("API-7"), 409, "conflict");
+    }
+
+    @Test
+    void registersCourse() throws Exception {
         registerCourse("API-1", 30).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.capacity").value(30));
-
-        expectProblem(registerCourse("api-1", 10), 409, "conflict");
     }
 
     @Test
-    void listsEveryInvalidField() throws Exception {
-        expectProblem(postJson("/api/students", """
-                {"carnet": " ", "email": "no-es-correo"}"""), 400, "invalid-input")
-                .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder("carnet", "name", "email")));
+    void rejectsRepeatedCourseCode() throws Exception {
+        registerCourse("API-7", 30);
+
+        expectProblem(registerCourse("API-7", 10), 409, "conflict");
+    }
+
+    @Test
+    void listsEveryInvalidFieldOfTheStudent() throws Exception {
+        expectInvalidFields(postJson("/api/students", """
+                {"carnet": " ", "email": "no-es-correo"}"""), "carnet", "name", "email");
+    }
+
+    @Test
+    void listsEveryMissingFieldOfTheCourse() throws Exception {
+        expectInvalidFields(postJson("/api/courses", "{}"), "code", "name", "capacity");
+    }
+
+    @Test
+    void requiresTheCourseCodeToAssign() throws Exception {
+        expectInvalidFields(postJson("/api/students/1/courses", "{}"), "courseCode");
+    }
+
+    @Test
+    void rejectsTextLongerThanTheContractAllows() throws Exception {
+        expectInvalidFields(registerStudent("9".repeat(21)), "carnet");
+        expectInvalidFields(registerCourse("9".repeat(21), 5), "code");
+    }
+
+    @Test
+    void rejectsCapacityThatIsNotAnInteger() throws Exception {
+        for (String capacity : new String[] {"1.5", "\"5\""}) {
+            expectProblem(postJson("/api/courses", """
+                    {"code": "API-8", "name": "Software Avanzado", "capacity": %s}""".formatted(capacity)),
+                    400, "invalid-input");
+        }
     }
 
     @Test
     void rejectsCapacityThatIsNotPositive() throws Exception {
-        expectProblem(registerCourse("API-2", 0), 400, "invalid-input")
-                .andExpect(jsonPath("$.errors[0].field").value("capacity"));
+        expectInvalidFields(registerCourse("API-2", 0), "capacity");
     }
 
     @Test
@@ -65,6 +99,18 @@ class EnrollmentApiTest {
         mvc.perform(get("/api/students/{id}/courses", student)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].code").value("API-3"));
+    }
+
+    @Test
+    void listsCoursesOrderedByCode() throws Exception {
+        int student = idOf(registerStudent("API-9"));
+        registerCourse("API-9B", 5);
+        registerCourse("API-9A", 5);
+        assign(student, "API-9B");
+        assign(student, "API-9A");
+
+        mvc.perform(get("/api/students/{id}/courses", student))
+                .andExpect(jsonPath("$[*].code", contains("API-9A", "API-9B")));
     }
 
     @Test
@@ -124,6 +170,11 @@ class EnrollmentApiTest {
 
     private static int idOf(ResultActions response) throws Exception {
         return read(response.andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    private static void expectInvalidFields(ResultActions response, String... fields) throws Exception {
+        expectProblem(response, 400, "invalid-input")
+                .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder(fields)));
     }
 
     private static ResultActions expectProblem(ResultActions response, int status, String type) throws Exception {

@@ -30,7 +30,7 @@ public class AssignCourseUseCase {
         if (!students.existsById(command.studentId())) {
             throw new StudentNotFoundException(command.studentId());
         }
-        String code = Course.normalizeCode(command.courseCode());
+        String code = command.courseCode().strip();
         Course course = courses.findByCode(code).orElseThrow(() -> new CourseNotFoundException(code));
         if (assignments.exists(command.studentId(), course.id())) {
             throw new CourseAlreadyAssignedException();

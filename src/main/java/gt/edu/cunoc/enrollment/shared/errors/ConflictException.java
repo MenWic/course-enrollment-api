@@ -1,7 +1,7 @@
 package gt.edu.cunoc.enrollment.shared.errors;
 
 // La operación choca con el estado actual de los datos
-public abstract class ConflictException extends ApplicationException {
+public abstract class ConflictException extends RuntimeException {
 
     protected ConflictException(String message) {
         super(message);

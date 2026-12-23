@@ -4,7 +4,7 @@ import java.util.Locale;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 
-// Reconoce qué restricción única se violó: consultar antes de guardar no evita dos peticiones simultáneas
+// Reconoce la restricción por su nombre; la base puede devolverlo en mayúsculas o con prefijos
 final class UniqueViolations {
     private UniqueViolations() { }
 

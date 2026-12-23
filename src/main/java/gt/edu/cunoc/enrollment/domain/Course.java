@@ -1,7 +1,5 @@
 package gt.edu.cunoc.enrollment.domain;
 
-import java.util.Locale;
-
 // Curso con un cupo máximo; decide si todavía admite estudiantes
 public record Course(Long id, String code, String name, int capacity) {
 
@@ -12,12 +10,7 @@ public record Course(Long id, String code, String name, int capacity) {
     }
 
     public static Course register(String code, String name, int capacity) {
-        return new Course(null, normalizeCode(code), name.strip(), capacity);
-    }
-
-    // Quien busca por código debe normalizar igual que quien lo registra
-    public static String normalizeCode(String code) {
-        return code.strip().toUpperCase(Locale.ROOT);
+        return new Course(null, code.strip(), name.strip(), capacity);
     }
 
     public void ensureSeatAvailable(long assignedStudents) {

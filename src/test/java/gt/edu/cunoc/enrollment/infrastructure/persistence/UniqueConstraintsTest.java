@@ -43,9 +43,11 @@ class UniqueConstraintsTest {
 
     @Test
     void translatesRepeatedAssignment() {
-        assignments.save(CourseAssignment.of(900L, 900L));
+        Student student = students.save(Student.register("UC-2", "Ana", "ana@cunoc.edu.gt"));
+        Course course = courses.save(Course.register("UC-2", "Software Avanzado", 5));
+        assignments.save(CourseAssignment.of(student.id(), course.id()));
 
-        assertThatThrownBy(() -> assignments.save(CourseAssignment.of(900L, 900L)))
+        assertThatThrownBy(() -> assignments.save(CourseAssignment.of(student.id(), course.id())))
                 .isInstanceOf(CourseAlreadyAssignedException.class);
     }
 }

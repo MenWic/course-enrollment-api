@@ -62,18 +62,19 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             return ResponseEntity.status(status).body(unexpected(ex, servletRequest));
         }
 
-        ProblemDetail problem = problem(HttpStatus.valueOf(status.value()), detailFor(status), servletRequest);
-        if (ex instanceof MethodArgumentNotValidException invalid) {
-            problem.setDetail("La petición tiene campos inválidos");
-            problem.setProperty("errors", violationsOf(invalid));
-        }
+        ProblemDetail problem = ex instanceof MethodArgumentNotValidException invalid
+                ? validationProblem(invalid, servletRequest)
+                : problem(HttpStatus.valueOf(status.value()), detailFor(status), servletRequest);
         return super.handleExceptionInternal(ex, problem, headers, status, request);
     }
 
-    private static List<Violation> violationsOf(MethodArgumentNotValidException ex) {
-        return ex.getBindingResult().getFieldErrors().stream()
+    private static ProblemDetail validationProblem(MethodArgumentNotValidException ex, HttpServletRequest request) {
+        List<Violation> violations = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> new Violation(error.getField(), error.getDefaultMessage()))
                 .toList();
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "La petición tiene campos inválidos", request);
+        problem.setProperty("errors", violations);
+        return problem;
     }
 
     private static String detailFor(HttpStatusCode status) {
