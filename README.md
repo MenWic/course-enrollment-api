@@ -16,7 +16,6 @@ docker compose up -d --wait && ./mvnw spring-boot:run      # Windows (cmd): mvnw
 
 Los datos quedan en el volumen `enrollment-data` y sobreviven a `docker compose down`; con `-v` se borran.
 
-
 - API: http://localhost:8080 (otro puerto: `PORT=8081 ./mvnw spring-boot:run`)
 - Swagger UI: http://localhost:8080/swagger-ui.html, que muestra [docs/openapi.yaml](docs/openapi.yaml)
 - Peticiones de ejemplo, con éxito y error: [http/enrollment-api.http](http/enrollment-api.http)

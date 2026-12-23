@@ -49,5 +49,5 @@ estructura bloquea el merge.
 | Pruebas | ¿Fallarían si la regla se rompe? | Prueba que solo ejecuta código, dependencia del orden |
 
 ## Git
-Los cambios entran a `main` por PR y cada versión se marca con un tag `vX.Y.Z`. Mensajes convencionales
-(`feat: ...`, `docs: ...`).
+Los cambios entran a `main` por PR, con commits de un solo propósito y mensajes convencionales (`feat: ...`,
+`docs: ...`).

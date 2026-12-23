@@ -1,3 +1,4 @@
+# En orden y con la base vacía: `docker compose down -v` borra los datos anteriores
 @baseUrl = http://localhost:8080
 
 ### 1. Registrar estudiante -> 201
