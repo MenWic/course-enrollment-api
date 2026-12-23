@@ -62,6 +62,12 @@ class SecurityIT {
     }
 
     @Test
+    void assistantWithoutThePermissionCannotRegisterCourses() throws Exception {
+        expectProblem(registerCourse("SEC-2", tokenOf("asistente", assistantPassword)), 403, "forbidden")
+                .andExpect(jsonPath("$.instance").value("/api/courses"));
+    }
+
+    @Test
     void assistantUsesTheOperationsThatOnlyNeedAuthentication() throws Exception {
         mvc.perform(json(post("/api/students"), """
                 {"carnet": "SEC-3", "name": "Ana López", "email": "ana@cunoc.edu.gt"}""")

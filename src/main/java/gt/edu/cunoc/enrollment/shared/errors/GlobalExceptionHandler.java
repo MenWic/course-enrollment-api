@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -42,6 +43,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ResponseEntity<ProblemDetail> invalidToken(AuthenticationException ex, HttpServletRequest request) {
         return unauthorized("Se requiere un token válido", request);
+    }
+
+    @ExceptionHandler
+    ProblemDetail accessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return problem(HttpStatus.FORBIDDEN, "No tiene permiso para realizar esta operación", request);
     }
 
     @ExceptionHandler
@@ -124,6 +130,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return switch (status) {
             case BAD_REQUEST -> "invalid-input";
             case UNAUTHORIZED -> "unauthorized";
+            case FORBIDDEN -> "forbidden";
             case NOT_FOUND -> "not-found";
             case CONFLICT -> "conflict";
             case UNPROCESSABLE_CONTENT -> "business-rule";
@@ -136,6 +143,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return switch (status) {
             case BAD_REQUEST -> "Entrada inválida";
             case UNAUTHORIZED -> "No autenticado";
+            case FORBIDDEN -> "Acceso denegado";
             case NOT_FOUND -> "Recurso no encontrado";
             case CONFLICT -> "Conflicto con el estado actual";
             case UNPROCESSABLE_CONTENT -> "Regla de negocio incumplida";

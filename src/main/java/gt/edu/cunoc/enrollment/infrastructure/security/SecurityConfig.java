@@ -1,6 +1,7 @@
 package gt.edu.cunoc.enrollment.infrastructure.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import gt.edu.cunoc.enrollment.domain.Permission;
 import jakarta.servlet.DispatcherType;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -41,6 +42,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/openapi.yaml", "/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs/swagger-config").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/courses")
+                        .hasAuthority(Permission.COURSES_WRITE.code())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(permissionsFromToken()))
