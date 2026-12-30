@@ -128,6 +128,23 @@ class SecurityIT {
     }
 
     @Test
+    void healthIsPublicAndOnlyTellsTheStatus() throws Exception {
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk())
+                .andExpect(content().string("{\"status\":\"UP\"}"));
+    }
+
+    @Test
+    void doesNotExposeOtherActuatorEndpoints() throws Exception {
+        String token = tokenOf("admin", adminPassword);
+        for (String path : List.of("/actuator", "/actuator/env", "/actuator/info", "/actuator/loggers",
+                "/actuator/health/db", "/actuator/health/readiness")) {
+            expectUnauthorized(mvc.perform(get(path)));
+            mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
     void storesPasswordsAsBCryptHashes() {
         List<String> hashes = jdbc.sql("SELECT password_hash FROM users").query(String.class).list();
 

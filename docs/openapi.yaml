@@ -1,13 +1,18 @@
 openapi: 3.1.0
 info:
   title: Inscripción y asignación de cursos
-  version: 3.0.0
+  version: 3.1.0
   description: |
     API de una unidad académica ficticia: registra estudiantes y cursos, asigna cursos a los estudiantes y consulta
     quiénes se asignaron en un rango de fechas.
 
-    Todas las operaciones piden un token (`Authorization: Bearer <token>`), salvo el inicio de sesión que lo entrega.
+    Todas las operaciones piden un token (`Authorization: Bearer <token>`), salvo el inicio de sesión, que lo entrega,
+    y la consulta de salud.
     Registrar cursos exige además el permiso `courses:write`.
+
+    Las respuestas traen la cabecera `X-Trace-Id`, que identifica la petición en el log. Si el cliente envía una propia
+    de hasta 64 letras, números o guiones, se conserva; si no, la API genera otra. No la trae el 400 de una URL mal
+    formada, que no llega a la API.
 
     Este archivo es la fuente de verdad del contrato. Todos los errores usan Problem Details (RFC 9457) con el
     tipo de medio `application/problem+json`, salvo el 400 de una URL mal formada, que no llega a la API:
@@ -32,6 +37,7 @@ tags:
   - name: Estudiantes
   - name: Cursos
   - name: Asignaciones
+  - name: Diagnóstico
 
 paths:
   /api/auth/login:
@@ -370,6 +376,31 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /actuator/health:
+    get:
+      tags: [Diagnóstico]
+      operationId: health
+      summary: Consultar la salud
+      description: Indica si la API puede atender, incluida su conexión a la base. No da más detalles.
+      security: []
+      responses:
+        '200':
+          description: La API y la base responden
+          content:
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: UP
+        '503':
+          description: La API no puede atender, por ejemplo porque la base no responde
+          content:
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: DOWN
+
 components:
   securitySchemes:
     bearerAuth:
@@ -463,6 +494,13 @@ components:
             instance: /api/students
 
   schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN]
     LoginRequest:
       type: object
       required: [username, password]

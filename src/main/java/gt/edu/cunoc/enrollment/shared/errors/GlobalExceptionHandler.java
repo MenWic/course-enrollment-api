@@ -3,6 +3,7 @@ package gt.edu.cunoc.enrollment.shared.errors;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.List;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -37,6 +38,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ResponseEntity<ProblemDetail> invalidCredentials(UnauthenticatedException ex, HttpServletRequest request) {
         return unauthorized(ex.getMessage(), request);
+    }
+
+    // Un parámetro ilegible es error del cliente; como 500, su valor quedaría en la traza del log
+    @ExceptionHandler
+    ProblemDetail undecodableParameter(InvalidParameterException ex, HttpServletRequest request) {
+        return problem(HttpStatus.BAD_REQUEST, detailFor(HttpStatus.BAD_REQUEST), request);
     }
 
     // El token falta, venció, fue alterado o es de otro emisor

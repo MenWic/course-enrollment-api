@@ -135,3 +135,7 @@ Authorization: Bearer {{adminToken}}
 ### 16. Curso inexistente -> 404
 GET {{baseUrl}}/api/courses/NO-EXISTE/students?from=2026-01-01&to=2030-12-31
 Authorization: Bearer {{adminToken}}
+
+### 17. Salud, sin token -> 200
+GET {{baseUrl}}/actuator/health
+X-Trace-Id: consulta-de-salud

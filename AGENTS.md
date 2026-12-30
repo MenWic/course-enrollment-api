@@ -1,6 +1,6 @@
 # Reglas de desarrollo
 
-API de inscripción de cursos: Java 25, Spring Boot 4.2, Spring Security, PostgreSQL, Flyway. Paquete raíz
+API de inscripción de cursos: Java 25, Spring Boot 4.2, Spring Security, PostgreSQL, Flyway, Docker. Paquete raíz
 `gt.edu.cunoc.enrollment`.
 Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, sin agregar lo que no piden.
 
@@ -28,6 +28,7 @@ Mandan los requisitos; estas reglas sirven para cumplirlos con código limpio, s
 9. Credenciales solo en variables de entorno o `.env`.
    Toda ruta nueva exige token. Si exige un permiso, se declara en `SecurityConfig` con `hasAuthority`, nunca por rol
    ni dentro del UseCase.
+   El log nunca lleva cuerpos, parámetros, tokens ni datos personales. De Actuator solo se expone la salud.
 
 ## Estilo
 10. Código en inglés (`carnet` se conserva por ser el término del negocio); mensajes y comentarios en español.
