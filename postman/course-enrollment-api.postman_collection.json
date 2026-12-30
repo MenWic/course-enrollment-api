@@ -1007,6 +1007,50 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "6. Diagnóstico",
+      "item": [
+        {
+          "name": "Salud de la API y su base → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Solo indica el estado\", () => pm.expect(pm.response.json()).to.eql({status: \"UP\"}));",
+                  "pm.test(\"Conserva el X-Trace-Id enviado\", () => pm.response.to.have.header(\"X-Trace-Id\", \"postman-health\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Trace-Id",
+                "value": "postman-health"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "auth": {
