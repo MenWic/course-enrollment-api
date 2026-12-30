@@ -11,16 +11,21 @@ import gt.edu.cunoc.enrollment.domain.Course;
 import gt.edu.cunoc.enrollment.domain.CourseAssignment;
 import gt.edu.cunoc.enrollment.domain.Student;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Guardar directo en el puerto reproduce la carrera: dos peticiones que pasaron la consulta previa
 @SpringBootTest
 @Import(PostgresTestConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class DatabaseConstraintsIT {
     @Autowired
     private IStudentRepository students;
@@ -35,6 +40,15 @@ class DatabaseConstraintsIT {
 
         assertThatThrownBy(() -> students.save(Student.register("UC-1", "Luis", "luis@cunoc.edu.gt")))
                 .isInstanceOf(CarnetAlreadyRegisteredException.class);
+    }
+
+    @Test
+    void keepsTheRepeatedCarnetOutOfTheLog(CapturedOutput output) {
+        students.save(Student.register("UC-4", "Ana", "ana@cunoc.edu.gt"));
+
+        assertThatThrownBy(() -> students.save(Student.register("UC-4", "Luis", "luis@cunoc.edu.gt")))
+                .isInstanceOf(CarnetAlreadyRegisteredException.class);
+        assertThat(output).contains("uk_students_carnet").doesNotContain("UC-4");
     }
 
     @Test

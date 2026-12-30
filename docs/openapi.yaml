@@ -9,6 +9,9 @@ info:
     Todas las operaciones piden un token (`Authorization: Bearer <token>`), salvo el inicio de sesión que lo entrega.
     Registrar cursos exige además el permiso `courses:write`.
 
+    Toda respuesta trae la cabecera `X-Trace-Id`, que identifica la petición en el log. Si el cliente envía una propia
+    de hasta 64 letras, números o guiones, se conserva; si no, la API genera otra.
+
     Este archivo es la fuente de verdad del contrato. Todos los errores usan Problem Details (RFC 9457) con el
     tipo de medio `application/problem+json`, salvo el 400 de una URL mal formada, que no llega a la API:
 
