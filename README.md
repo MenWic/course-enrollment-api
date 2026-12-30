@@ -35,7 +35,8 @@ Los datos quedan en el volumen `enrollment-data` y sobreviven a `docker compose 
 
 ### Desde el código
 
-Con JDK 25, solo PostgreSQL corre en Docker. Maven lo descarga el wrapper:
+Requiere JDK 25; Maven lo descarga el wrapper. En Docker queda solo PostgreSQL. Si la API ya corre ahí, detenerla antes
+con `docker compose stop api`, porque usa el mismo puerto.
 
 ```bash
 docker compose up -d --wait postgres && ./mvnw spring-boot:run      # Windows (cmd): mvnw.cmd spring-boot:run
@@ -46,7 +47,7 @@ necesitan).
 
 ### Publicar una versión
 
-Con la misma versión en `pom.xml`, `docs/openapi.yaml` y `compose.yaml`, y la sesión iniciada con `docker login`:
+Con la misma versión en `pom.xml`, `docs/openapi.yaml`, `compose.yaml` y este README, y la sesión iniciada con `docker login`:
 
 ```bash
 docker buildx build --platform linux/amd64,linux/arm64 -t menwic/course-enrollment-api:3.1.0 --push .
@@ -135,7 +136,7 @@ Están en la carpeta «Autenticación y permisos» de la colección, y `Security
 ### Salud
 
 `GET /actuator/health` es público y solo indica el estado, que incluye la conexión a la base. Docker lo consulta para
-saber si el contenedor está sano. Ningún otro endpoint de Actuator está expuesto.
+saber si el contenedor está sano. Ningún otro endpoint de Actuator está expuesto; lo comprueba `SecurityIT`.
 
 ```bash
 curl -i http://localhost:8080/actuator/health
@@ -169,7 +170,8 @@ docker compose logs api --no-log-prefix | grep demo-1
 ```
 
 Se registran método, ruta, código y duración. Nunca el cuerpo, los parámetros, el token ni las contraseñas; tampoco el
-valor que choca con un duplicado en la base. `RequestTracingIT`, `DatabaseConstraintsIT` y `SecurityIT` lo comprueban.
+valor que choca con un duplicado en la base, ni el contenido de una petición mal formada. Lo comprueban
+`RequestTracingIT`, `DatabaseConstraintsIT` y `RejectedRequestLogIT`.
 
 ## Operaciones
 
