@@ -42,6 +42,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/openapi.yaml", "/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs/swagger-config").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/courses")
                         .hasAuthority(Permission.COURSES_WRITE.code())
                         .anyRequest().authenticated())

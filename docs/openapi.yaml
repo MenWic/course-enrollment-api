@@ -32,6 +32,7 @@ tags:
   - name: Estudiantes
   - name: Cursos
   - name: Asignaciones
+  - name: Diagnóstico
 
 paths:
   /api/auth/login:
@@ -370,6 +371,31 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /actuator/health:
+    get:
+      tags: [Diagnóstico]
+      operationId: health
+      summary: Consultar la salud
+      description: Indica si la API puede atender, incluida su conexión a la base. No da más detalles.
+      security: []
+      responses:
+        '200':
+          description: La API y la base responden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: UP
+        '503':
+          description: La API no puede atender, por ejemplo porque la base no responde
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: DOWN
+
 components:
   securitySchemes:
     bearerAuth:
@@ -463,6 +489,13 @@ components:
             instance: /api/students
 
   schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN]
     LoginRequest:
       type: object
       required: [username, password]
