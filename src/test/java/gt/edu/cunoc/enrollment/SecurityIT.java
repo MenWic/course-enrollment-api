@@ -136,8 +136,8 @@ class SecurityIT {
     @Test
     void doesNotExposeOtherActuatorEndpoints() throws Exception {
         String token = tokenOf("admin", adminPassword);
-        for (String path : List.of("/actuator/env", "/actuator/info", "/actuator/loggers", "/actuator/health/db",
-                "/actuator/health/readiness")) {
+        for (String path : List.of("/actuator", "/actuator/env", "/actuator/info", "/actuator/loggers",
+                "/actuator/health/db", "/actuator/health/readiness")) {
             expectUnauthorized(mvc.perform(get(path)));
             mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                     .andExpect(status().isNotFound());

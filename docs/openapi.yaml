@@ -6,11 +6,13 @@ info:
     API de una unidad académica ficticia: registra estudiantes y cursos, asigna cursos a los estudiantes y consulta
     quiénes se asignaron en un rango de fechas.
 
-    Todas las operaciones piden un token (`Authorization: Bearer <token>`), salvo el inicio de sesión que lo entrega.
+    Todas las operaciones piden un token (`Authorization: Bearer <token>`), salvo el inicio de sesión, que lo entrega,
+    y la consulta de salud.
     Registrar cursos exige además el permiso `courses:write`.
 
-    Toda respuesta trae la cabecera `X-Trace-Id`, que identifica la petición en el log. Si el cliente envía una propia
-    de hasta 64 letras, números o guiones, se conserva; si no, la API genera otra.
+    Las respuestas traen la cabecera `X-Trace-Id`, que identifica la petición en el log. Si el cliente envía una propia
+    de hasta 64 letras, números o guiones, se conserva; si no, la API genera otra. No la trae el 400 de una URL mal
+    formada, que no llega a la API.
 
     Este archivo es la fuente de verdad del contrato. Todos los errores usan Problem Details (RFC 9457) con el
     tipo de medio `application/problem+json`, salvo el 400 de una URL mal formada, que no llega a la API:
@@ -385,7 +387,7 @@ paths:
         '200':
           description: La API y la base responden
           content:
-            application/json:
+            application/vnd.spring-boot.actuator.v3+json:
               schema:
                 $ref: '#/components/schemas/Health'
               example:
@@ -393,7 +395,7 @@ paths:
         '503':
           description: La API no puede atender, por ejemplo porque la base no responde
           content:
-            application/json:
+            application/vnd.spring-boot.actuator.v3+json:
               schema:
                 $ref: '#/components/schemas/Health'
               example:
