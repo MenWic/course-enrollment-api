@@ -144,7 +144,7 @@ curl -i http://localhost:8080/actuator/health
 
 ```text
 HTTP/1.1 200
-X-Trace-Id: aa19a34d-f7a1-4c93-a2ba-49f5d1ad160b
+X-Trace-Id: 7418ca32-f10a-4187-a085-1ea562775f43
 Content-Type: application/vnd.spring-boot.actuator.v3+json
 
 {"status":"UP"}
@@ -166,7 +166,7 @@ docker compose logs api --no-log-prefix | grep demo-1
 ```
 
 ```json
-{"@timestamp":"2026-12-30T04:27:45.860069603Z","log":{"level":"INFO","logger":"gt.edu.cunoc.enrollment.shared.web.RequestTracingFilter"},"process":{"pid":1,"thread":{"name":"http-nio-8080-exec-2"}},"service":{"name":"course-enrollment-api","version":"3.1.0"},"message":"GET /api/students/1/courses -> 401 (25 ms)","traceId":"demo-1","ecs":{"version":"8.11"}}
+{"@timestamp":"2026-12-30T04:42:29.198666827Z","log":{"level":"INFO","logger":"gt.edu.cunoc.enrollment.shared.web.RequestTracingFilter"},"process":{"pid":1,"thread":{"name":"http-nio-8080-exec-4"}},"service":{"name":"course-enrollment-api","version":"3.1.0"},"message":"GET /api/students/1/courses -> 401 (22 ms)","traceId":"demo-1","ecs":{"version":"8.11"}}
 ```
 
 Se registran método, ruta, código y duración. Nunca el cuerpo, los parámetros, el token ni las contraseñas; tampoco el
