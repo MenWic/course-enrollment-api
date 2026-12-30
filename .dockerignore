@@ -1,0 +1,7 @@
+# Solo entra lo que necesita la compilación; los secretos nunca llegan a la imagen
+*
+!.mvn/
+!mvnw
+!pom.xml
+!src/main/
+!docs/openapi.yaml

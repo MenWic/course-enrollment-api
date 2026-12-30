@@ -1,5 +1,20 @@
 # Las credenciales se leen de .env, que no se versiona (ver .env.example)
 services:
+  api:
+    image: menwic/course-enrollment-api:3.1.0
+    environment:
+      DB_HOST: postgres
+      DB_USER: ${DB_USER:?copia .env.example como .env}
+      DB_PASSWORD: ${DB_PASSWORD:?copia .env.example como .env}
+      JWT_SECRET: ${JWT_SECRET:?completa JWT_SECRET en .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?completa ADMIN_PASSWORD en .env}
+      ASSISTANT_PASSWORD: ${ASSISTANT_PASSWORD:?completa ASSISTANT_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:17
     environment:

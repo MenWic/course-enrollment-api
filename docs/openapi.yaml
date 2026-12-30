@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Inscripción y asignación de cursos
-  version: 3.0.0
+  version: 3.1.0
   description: |
     API de una unidad académica ficticia: registra estudiantes y cursos, asigna cursos a los estudiantes y consulta
     quiénes se asignaron en un rango de fechas.
